@@ -44,12 +44,6 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <Link
-            className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-secondary transition-colors hover:bg-surface-subtle hover:text-foreground"
-            href="/admin/login"
-          >
-            Admin
-          </Link>
         </nav>
         <details className="relative ml-auto md:hidden">
           <summary
@@ -83,12 +77,6 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            <Link
-              className="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-secondary transition-colors hover:bg-surface-subtle hover:text-foreground"
-              href="/admin/login"
-            >
-              Admin sign-in
-            </Link>
           </nav>
         </details>
       </div>
