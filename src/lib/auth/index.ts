@@ -10,7 +10,13 @@ export type { AdminAuthPort } from "./admin-auth-port";
 export { defaultAdminAuthPort } from "./default-admin-auth-adapter";
 export { getAdminAuthState } from "./get-admin-auth-state";
 export {
-  createLocalAdminSession,
+  getProductionAdminCredentials,
+  isProductionAdminAuthenticationConfigured,
+  matchesProductionAdminIdentity,
+} from "./admin-credentials";
+export { isLocalAdminAuthenticationConfigured } from "./admin-password-session";
+export {
+  createAdminPasswordSession,
   getLocalAdminSessionFingerprint,
-  revokeLocalAdminSession,
-} from "./local-admin-session";
+  revokeAdminPasswordSession,
+} from "./admin-password-session";

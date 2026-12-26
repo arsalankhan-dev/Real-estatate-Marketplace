@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { AdminShell } from "@/components/admin-shell";
 import { StatePanel } from "@/components/state-panel";
-import { getAdminAuthState, hasAdminCapability } from "@/lib/auth";
-import { isValidAdminPasswordHash } from "@/lib/auth/admin-password";
+import {
+  getAdminAuthState,
+  hasAdminCapability,
+  isProductionAdminAuthenticationConfigured,
+  isLocalAdminAuthenticationConfigured,
+} from "@/lib/auth";
 import { AdminLoginForm } from "./login-form";
 
 export const metadata: Metadata = {
@@ -15,10 +20,50 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLoginPage() {
+  await connection();
   const authState = await getAdminAuthState();
-  const localLoginConfigured =
-    process.env.NODE_ENV !== "production" &&
-    isValidAdminPasswordHash(process.env.ADMIN_PASSWORD_HASH);
+  const productionLoginConfigured =
+    isProductionAdminAuthenticationConfigured();
+  const localLoginConfigured = isLocalAdminAuthenticationConfigured();
+
+  if (productionLoginConfigured && authState.status === "denied") {
+    return (
+      <AdminShell>
+        <div className="mx-auto w-full max-w-xl">
+          <div className="mb-6">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
+              Private workspace
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              Admin sign-in
+            </h1>
+            <p className="mt-3 max-w-prose text-secondary">
+              Sign in with the configured administrator email or username and
+              password.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
+            <AdminLoginForm identityRequired />
+          </div>
+        </div>
+      </AdminShell>
+    );
+  }
+
+  if (authState.status === "error") {
+    return (
+      <AdminShell>
+        <StatePanel
+          headingLevel="h1"
+          title="Admin authentication unavailable"
+          tone="error"
+        >
+          The authentication service could not be reached. Admin access remains
+          blocked; try again later.
+        </StatePanel>
+      </AdminShell>
+    );
+  }
 
   if (localLoginConfigured && authState.status === "denied") {
     return (
@@ -49,26 +94,26 @@ export default async function AdminLoginPage() {
       <AdminShell>
         <StatePanel
           headingLevel="h1"
-          title="Local admin sign-in is not configured"
+          title={
+            process.env.NODE_ENV === "production"
+              ? "Production admin sign-in is not configured"
+              : "Local admin sign-in is not configured"
+          }
         >
-          Create a password hash with{" "}
-          <code>npm run admin:hash-password</code> and put it in the ignored{" "}
-          <code>.env.local</code> file. This local password flow is disabled in
-          production and does not configure an external identity provider.
-        </StatePanel>
-      </AdminShell>
-    );
-  }
-
-  if (authState.status === "error") {
-    return (
-      <AdminShell>
-        <StatePanel
-          headingLevel="h1"
-          title="Local authentication unavailable"
-          tone="error"
-        >
-          The local authentication service could not be reached. Access remains blocked; try again later.
+          {process.env.NODE_ENV === "production" ? (
+            <>
+              Configure <code>ADMIN_EMAIL</code> or{" "}
+              <code>ADMIN_USERNAME</code>, plus a valid{" "}
+              <code>ADMIN_PASSWORD_HASH</code>, in the deployment environment.
+              Generate the hash with <code>npm run admin:hash-password</code>.
+            </>
+          ) : (
+            <>
+              Create a password hash with{" "}
+              <code>npm run admin:hash-password</code> and put it in the ignored{" "}
+              <code>.env.local</code> file for local-only access.
+            </>
+          )}
         </StatePanel>
       </AdminShell>
     );
@@ -82,7 +127,7 @@ export default async function AdminLoginPage() {
           title="Sign-in unavailable"
           tone="forbidden"
         >
-          Local sign-in is unavailable because authentication is not configured.
+          Sign-in is unavailable because authentication is not configured.
         </StatePanel>
       </AdminShell>
     );

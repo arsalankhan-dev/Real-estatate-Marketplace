@@ -1,9 +1,14 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createLocalAdminSession, revokeLocalAdminSession } from "@/lib/auth";
-import { getApplicationDatabase } from "@/lib/db/application-database";
-import { adminAuditEvents } from "@/lib/db/schema";
+import {
+  createAdminPasswordSession,
+  getProductionAdminCredentials,
+  isLocalAdminAuthenticationConfigured,
+  matchesProductionAdminIdentity,
+  revokeAdminPasswordSession,
+} from "@/lib/auth";
 import {
   isValidAdminPasswordHash,
   validateAdminPassword,
@@ -11,20 +16,23 @@ import {
 } from "@/lib/auth/admin-password";
 import {
   claimRateLimitAudit,
-  clearLocalLoginAttempts,
+  clearAdminLoginAttempts,
+  getAdminLoginClientIp,
+  reserveAdminLoginAttempt,
   releaseRateLimitAuditClaim,
-  reserveLocalLoginAttempt,
-} from "@/lib/auth/local-login-rate-limit";
+} from "@/lib/auth/admin-login-rate-limit";
+import { getApplicationDatabase } from "@/lib/db/application-database";
+import { adminAuditEvents } from "@/lib/db/schema";
 import type { LoginActionState } from "./login/login-state";
 
 async function recordLoginOutcome(
+  database: Awaited<ReturnType<typeof getApplicationDatabase>>,
   outcome: "failure" | "denied",
 ): Promise<void> {
-  const database = await getApplicationDatabase();
   await database.insert(adminAuditEvents).values({
     action: "admin.login",
     targetType: "admin",
-    targetId: "local-admin",
+    targetId: "admin",
     outcome,
     occurredAt: new Date().toISOString(),
   });
@@ -34,21 +42,47 @@ export async function loginAdminAction(
   _previousState: LoginActionState,
   formData: FormData,
 ): Promise<LoginActionState> {
-  const configuredHash = process.env.ADMIN_PASSWORD_HASH;
+  const productionCredentials = getProductionAdminCredentials();
+  const localAuthenticationConfigured =
+    isLocalAdminAuthenticationConfigured();
+  const configuredHash =
+    productionCredentials?.passwordHash ?? process.env.ADMIN_PASSWORD_HASH;
+
   if (
-    process.env.NODE_ENV === "production" ||
+    (!productionCredentials && !localAuthenticationConfigured) ||
     !isValidAdminPasswordHash(configuredHash)
   ) {
     return {
       status: "unavailable",
-      message: "Local admin authentication is not configured.",
+      message: "Admin password authentication is not configured.",
     };
   }
 
-  if (!reserveLocalLoginAttempt()) {
+  const database = await getApplicationDatabase();
+  const requestHeaders = await headers();
+  const clientIp = getAdminLoginClientIp(
+    requestHeaders.get("x-vercel-forwarded-for") ??
+      requestHeaders.get("x-forwarded-for"),
+  );
+  const accountIdentity = JSON.stringify(
+    productionCredentials
+      ? [
+          productionCredentials.email?.toLowerCase() ?? null,
+          productionCredentials.username?.toLowerCase() ?? null,
+        ].sort()
+      : ["local-admin"],
+  );
+  const reservation = await reserveAdminLoginAttempt(
+    database,
+    configuredHash,
+    accountIdentity,
+    clientIp,
+  );
+
+  if (!reservation.allowed) {
     if (claimRateLimitAudit()) {
       try {
-        await recordLoginOutcome("denied");
+        await recordLoginOutcome(database, "denied");
       } catch (error) {
         releaseRateLimitAuditClaim();
         throw error;
@@ -56,25 +90,37 @@ export async function loginAdminAction(
     }
     return {
       status: "rate-limited",
-      message: "Sign-in is temporarily unavailable. Try again later.",
+      retryAfterSeconds: reservation.retryAfterSeconds,
+      message: `Too many sign-in attempts. Try again in ${reservation.retryAfterSeconds} seconds.`,
     };
   }
 
+  const identity = formData.get("identity");
   const password = formData.get("password");
+  const identityAccepted =
+    !productionCredentials ||
+    (typeof identity === "string" &&
+      matchesProductionAdminIdentity(identity, productionCredentials));
   if (
+    !identityAccepted ||
     typeof password !== "string" ||
     !validateAdminPassword(password) ||
     !(await verifyAdminPassword(password, configuredHash))
   ) {
-    await recordLoginOutcome("failure");
+    await recordLoginOutcome(database, "failure");
     return {
       status: "error",
-      message: "The password was not accepted.",
+      message: "The email, username, or password was not accepted.",
     };
   }
 
-  await createLocalAdminSession();
-  clearLocalLoginAttempts();
+  await clearAdminLoginAttempts(
+    database,
+    configuredHash,
+    accountIdentity,
+    clientIp,
+  );
+  await createAdminPasswordSession();
   redirect("/admin");
 }
 
@@ -82,6 +128,6 @@ export async function logoutAdminAction(
   _formData: FormData,
 ): Promise<never> {
   void _formData;
-  await revokeLocalAdminSession();
+  await revokeAdminPasswordSession();
   redirect("/admin/login");
 }

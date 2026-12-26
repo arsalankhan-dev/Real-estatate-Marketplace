@@ -6,7 +6,9 @@ import type { LoginActionState } from "./login-state";
 
 const initialState: LoginActionState = { status: "idle" };
 
-export function AdminLoginForm() {
+export function AdminLoginForm({
+  identityRequired = false,
+}: Readonly<{ identityRequired?: boolean }>) {
   const [state, action, pending] = useActionState(
     loginAdminAction,
     initialState,
@@ -29,6 +31,24 @@ export function AdminLoginForm() {
 
   return (
     <form action={action} className="grid gap-5">
+      {identityRequired && (
+        <div className="grid gap-2">
+          <label className="font-semibold" htmlFor="admin-identity">
+            Admin email or username
+          </label>
+          <input
+            autoComplete="username"
+            aria-describedby={state.status === "error" ? "admin-login-error" : undefined}
+            aria-invalid={state.status === "error" ? true : undefined}
+            className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-foreground"
+            id="admin-identity"
+            maxLength={254}
+            name="identity"
+            required
+            type="text"
+          />
+        </div>
+      )}
       <div className="grid gap-2">
         <label className="font-semibold" htmlFor="admin-password">
           Admin password
@@ -48,7 +68,8 @@ export function AdminLoginForm() {
       </div>
       {state.status === "rate-limited" && (
         <p className="text-warning" role="status">
-          {state.message}
+          {state.message ??
+            `Too many sign-in attempts. Try again in ${state.retryAfterSeconds ?? 1} seconds.`}
         </p>
       )}
       {state.status === "error" && (
@@ -64,7 +85,8 @@ export function AdminLoginForm() {
         {pending ? "Signing in…" : "Sign in"}
       </button>
       <p className="text-sm text-secondary">
-        Local development only. Public registration is disabled.
+        Only the configured administrator can sign in. Registration is
+        disabled.
       </p>
     </form>
   );

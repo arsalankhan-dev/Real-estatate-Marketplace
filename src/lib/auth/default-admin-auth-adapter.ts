@@ -1,9 +1,8 @@
 import type { AdminAuthPort } from "./admin-auth-port";
-import { getLocalAdminAuthState } from "./local-admin-session";
+import { getAdminPasswordAuthState } from "./admin-password-session";
 
-/** Local-only password/session adapter; it is disabled in production. */
 export const defaultAdminAuthPort: AdminAuthPort = {
   getAdminAuthState() {
-    return getLocalAdminAuthState();
+    return getAdminPasswordAuthState();
   },
 };

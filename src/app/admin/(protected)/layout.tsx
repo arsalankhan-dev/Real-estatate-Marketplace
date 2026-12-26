@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { AdminShell } from "@/components/admin-shell";
 import { StatePanel } from "@/components/state-panel";
 import { getAdminAuthState, hasAdminCapability } from "@/lib/auth";
@@ -7,6 +8,7 @@ import { getAdminAuthState, hasAdminCapability } from "@/lib/auth";
 export default async function ProtectedAdminLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  await connection();
   const authState = await getAdminAuthState();
 
   if (authState.status === "not-configured") {

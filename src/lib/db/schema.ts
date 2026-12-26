@@ -204,6 +204,33 @@ export const adminSessions = sqliteTable(
   ],
 );
 
+export const adminLoginRateLimits = sqliteTable(
+  "admin_login_rate_limits",
+  {
+    bucketHash: text("bucket_hash").primaryKey(),
+    windowStartedAt: text("window_started_at").notNull(),
+    attemptCount: integer("attempt_count").notNull(),
+  },
+  (table) => [
+    index("admin_login_rate_limits_window_idx").on(table.windowStartedAt),
+    check(
+      "admin_login_rate_limits_bucket_hash_check",
+      sql`length("bucket_hash") = 64 AND "bucket_hash" NOT GLOB '*[^0-9a-f]*'`,
+    ),
+    check(
+      "admin_login_rate_limits_attempt_count_check",
+      sql`"attempt_count" > 0`,
+    ),
+    check(
+      "admin_login_rate_limits_utc_timestamp_check",
+      sql`
+        strftime('%Y-%m-%dT%H:%M:%fZ', "window_started_at") IS NOT NULL
+        AND strftime('%Y-%m-%dT%H:%M:%fZ', "window_started_at") = "window_started_at"
+      `,
+    ),
+  ],
+);
+
 export const adminAuditEvents = sqliteTable(
   "admin_audit_events",
   {

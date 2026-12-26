@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { adminAuditEvents, adminSessions } from "@/lib/db/schema";
 import { getApplicationDatabase } from "@/lib/db/application-database";
 import type { AdminAuthState } from "@/modules/admin-auth";
+import { isProductionAdminAuthenticationConfigured } from "./admin-credentials";
 import { isValidAdminPasswordHash } from "./admin-password";
 
 const SESSION_COOKIE = "admin_session";
@@ -19,7 +20,14 @@ function isLocalAdminSessionEnvironment(): boolean {
   );
 }
 
-function clearLocalAdminCookie(
+function isAdminPasswordSessionEnvironment(): boolean {
+  return (
+    isLocalAdminSessionEnvironment() ||
+    isProductionAdminAuthenticationConfigured()
+  );
+}
+
+function clearAdminCookie(
   cookieStore: Awaited<ReturnType<typeof cookies>>,
 ): void {
   cookieStore.set(SESSION_COOKIE, "", {
@@ -46,7 +54,7 @@ export async function getLocalAdminSessionFingerprint(): Promise<string | null> 
 function getConfiguredCredentialHash(): string | null {
   const credentialHash = process.env.ADMIN_PASSWORD_HASH;
   if (
-    !isLocalAdminSessionEnvironment() ||
+    !isAdminPasswordSessionEnvironment() ||
     !isValidAdminPasswordHash(credentialHash)
   ) {
     return null;
@@ -54,11 +62,18 @@ function getConfiguredCredentialHash(): string | null {
   return credentialHash;
 }
 
+export function isLocalAdminAuthenticationConfigured(): boolean {
+  return (
+    isLocalAdminSessionEnvironment() &&
+    isValidAdminPasswordHash(process.env.ADMIN_PASSWORD_HASH)
+  );
+}
+
 function digestCredentialHash(credentialHash: string): string {
   return createHash("sha256").update(credentialHash).digest("hex");
 }
 
-export async function getLocalAdminAuthState(): Promise<AdminAuthState> {
+export async function getAdminPasswordAuthState(): Promise<AdminAuthState> {
   const credentialHash = getConfiguredCredentialHash();
   if (!credentialHash) {
     return { status: "not-configured" };
@@ -106,7 +121,7 @@ export async function getLocalAdminAuthState(): Promise<AdminAuthState> {
         await transaction.insert(adminAuditEvents).values({
           action: "admin.session.invalidated",
           targetType: "admin",
-          targetId: "local-admin",
+          targetId: "admin",
           outcome: "success",
           occurredAt: now,
         });
@@ -130,10 +145,10 @@ export async function getLocalAdminAuthState(): Promise<AdminAuthState> {
   };
 }
 
-export async function createLocalAdminSession(): Promise<void> {
+export async function createAdminPasswordSession(): Promise<void> {
   const credentialHash = getConfiguredCredentialHash();
   if (!credentialHash) {
-    throw new Error("Local admin authentication is not configured.");
+    throw new Error("Admin password authentication is not configured.");
   }
 
   const token = randomBytes(32).toString("base64url");
@@ -161,7 +176,7 @@ export async function createLocalAdminSession(): Promise<void> {
       .values({
         action: "admin.login",
         targetType: "admin",
-        targetId: "local-admin",
+        targetId: "admin",
         outcome: "success",
         occurredAt: nowIso,
       })
@@ -195,7 +210,7 @@ export async function createLocalAdminSession(): Promise<void> {
       cleanupErrors.push(cleanupError);
     }
     try {
-      clearLocalAdminCookie(cookieStore);
+      clearAdminCookie(cookieStore);
     } catch (cookieCleanupError) {
       cleanupErrors.push(cookieCleanupError);
     }
@@ -209,7 +224,7 @@ export async function createLocalAdminSession(): Promise<void> {
   }
 }
 
-export async function revokeLocalAdminSession(): Promise<void> {
+export async function revokeAdminPasswordSession(): Promise<void> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   const errors: unknown[] = [];
@@ -231,7 +246,7 @@ export async function revokeLocalAdminSession(): Promise<void> {
   }
 
   try {
-    clearLocalAdminCookie(cookieStore);
+    clearAdminCookie(cookieStore);
   } catch (error) {
     errors.push(error);
   }
@@ -241,7 +256,7 @@ export async function revokeLocalAdminSession(): Promise<void> {
       await database.insert(adminAuditEvents).values({
         action: "admin.logout",
         targetType: "admin",
-        targetId: "local-admin",
+        targetId: "admin",
         outcome: "success",
         occurredAt: new Date().toISOString(),
       });

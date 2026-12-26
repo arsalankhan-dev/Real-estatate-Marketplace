@@ -1,0 +1,1374 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "ebc2b0e6-a353-451b-8242-d22c99db43ea",
+  "prevId": "753c3840-f231-42d3-8546-fa205ec4dd5b",
+  "tables": {
+    "admin_audit_events": {
+      "name": "admin_audit_events",
+      "columns": {
+        "audit_event_pk": {
+          "name": "audit_event_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'local-admin'"
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'success'"
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "admin_audit_events_occurred_at_idx": {
+          "name": "admin_audit_events_occurred_at_idx",
+          "columns": [
+            "occurred_at",
+            "audit_event_pk"
+          ],
+          "isUnique": false
+        },
+        "admin_audit_events_target_idx": {
+          "name": "admin_audit_events_target_idx",
+          "columns": [
+            "target_type",
+            "target_id",
+            "occurred_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "admin_audit_events_actor_check": {
+          "name": "admin_audit_events_actor_check",
+          "value": "\"actor_id\" = 'local-admin'"
+        },
+        "admin_audit_events_action_check": {
+          "name": "admin_audit_events_action_check",
+          "value": "\n        \"action\" IN (\n          'property.create',\n          'property.update',\n          'property.availability.update',\n          'property.publish',\n          'property.unpublish',\n          'property.archive',\n          'property.restore',\n          'media.upload',\n          'media.replace',\n          'media.remove',\n          'media.cleanup.retry',\n          'admin.login',\n          'admin.logout',\n          'admin.session.invalidated'\n        )\n      "
+        },
+        "admin_audit_events_target_type_check": {
+          "name": "admin_audit_events_target_type_check",
+          "value": "\"target_type\" IN ('property', 'media', 'admin')"
+        },
+        "admin_audit_events_target_id_check": {
+          "name": "admin_audit_events_target_id_check",
+          "value": "length(trim(\"target_id\")) > 0"
+        },
+        "admin_audit_events_outcome_check": {
+          "name": "admin_audit_events_outcome_check",
+          "value": "\"outcome\" IN ('success', 'failure', 'denied')"
+        },
+        "admin_audit_events_event_shape_check": {
+          "name": "admin_audit_events_event_shape_check",
+          "value": "\n        (\n          \"action\" IN (\n            'property.create',\n            'property.update',\n            'property.availability.update',\n            'property.publish',\n            'property.unpublish',\n            'property.archive',\n            'property.restore'\n          )\n          AND \"target_type\" = 'property'\n          AND \"outcome\" = 'success'\n        )\n        OR (\n          \"action\" IN (\n            'media.upload',\n            'media.replace',\n            'media.remove',\n            'media.cleanup.retry'\n          )\n          AND \"target_type\" = 'media'\n          AND \"outcome\" = 'success'\n        )\n        OR (\n          \"action\" = 'admin.login'\n          AND \"target_type\" = 'admin'\n          AND \"outcome\" IN ('success', 'failure', 'denied')\n        )\n        OR (\n          \"action\" IN ('admin.logout', 'admin.session.invalidated')\n          AND \"target_type\" = 'admin'\n          AND \"outcome\" = 'success'\n        )\n      "
+        },
+        "admin_audit_events_utc_timestamp_check": {
+          "name": "admin_audit_events_utc_timestamp_check",
+          "value": "\n        strftime('%Y-%m-%dT%H:%M:%fZ', \"occurred_at\") IS NOT NULL\n        AND strftime('%Y-%m-%dT%H:%M:%fZ', \"occurred_at\") = \"occurred_at\"\n      "
+        }
+      }
+    },
+    "admin_login_rate_limits": {
+      "name": "admin_login_rate_limits",
+      "columns": {
+        "bucket_hash": {
+          "name": "bucket_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "window_started_at": {
+          "name": "window_started_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attempt_count": {
+          "name": "attempt_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "admin_login_rate_limits_window_idx": {
+          "name": "admin_login_rate_limits_window_idx",
+          "columns": [
+            "window_started_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "admin_login_rate_limits_bucket_hash_check": {
+          "name": "admin_login_rate_limits_bucket_hash_check",
+          "value": "length(\"bucket_hash\") = 64 AND \"bucket_hash\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "admin_login_rate_limits_attempt_count_check": {
+          "name": "admin_login_rate_limits_attempt_count_check",
+          "value": "\"attempt_count\" > 0"
+        },
+        "admin_login_rate_limits_utc_timestamp_check": {
+          "name": "admin_login_rate_limits_utc_timestamp_check",
+          "value": "\n        strftime('%Y-%m-%dT%H:%M:%fZ', \"window_started_at\") IS NOT NULL\n        AND strftime('%Y-%m-%dT%H:%M:%fZ', \"window_started_at\") = \"window_started_at\"\n      "
+        }
+      }
+    },
+    "admin_sessions": {
+      "name": "admin_sessions",
+      "columns": {
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "credential_fingerprint": {
+          "name": "credential_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'0000000000000000000000000000000000000000000000000000000000000000'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "admin_sessions_token_digest_uq": {
+          "name": "admin_sessions_token_digest_uq",
+          "columns": [
+            "token_digest"
+          ],
+          "isUnique": true
+        },
+        "admin_sessions_expires_at_idx": {
+          "name": "admin_sessions_expires_at_idx",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "admin_sessions_token_digest_check": {
+          "name": "admin_sessions_token_digest_check",
+          "value": "length(\"token_digest\") = 64 AND \"token_digest\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "admin_sessions_credential_fingerprint_check": {
+          "name": "admin_sessions_credential_fingerprint_check",
+          "value": "length(\"credential_fingerprint\") = 64 AND \"credential_fingerprint\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "admin_sessions_expiry_check": {
+          "name": "admin_sessions_expiry_check",
+          "value": "\"expires_at\" > \"created_at\""
+        }
+      }
+    },
+    "local_content_entries": {
+      "name": "local_content_entries",
+      "columns": {
+        "entry_pk": {
+          "name": "entry_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "public_id": {
+          "name": "public_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "family": {
+          "name": "family",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "synthetic_data": {
+          "name": "synthetic_data",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "provenance": {
+          "name": "provenance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'synthetic'"
+        },
+        "publication_state": {
+          "name": "publication_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "visibility_state": {
+          "name": "visibility_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'private'"
+        },
+        "is_indexable": {
+          "name": "is_indexable",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "local_content_entries_public_id_uq": {
+          "name": "local_content_entries_public_id_uq",
+          "columns": [
+            "public_id"
+          ],
+          "isUnique": true
+        },
+        "local_content_entries_family_slug_uq": {
+          "name": "local_content_entries_family_slug_uq",
+          "columns": [
+            "family",
+            "slug"
+          ],
+          "isUnique": true
+        },
+        "local_content_entries_public_listing_idx": {
+          "name": "local_content_entries_public_listing_idx",
+          "columns": [
+            "family",
+            "publication_state",
+            "visibility_state",
+            "slug"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "local_content_entries_public_id_check": {
+          "name": "local_content_entries_public_id_check",
+          "value": "length(trim(\"public_id\")) > 0"
+        },
+        "local_content_entries_family_check": {
+          "name": "local_content_entries_family_check",
+          "value": "\"family\" IN ('project', 'developer', 'marketer', 'agent', 'agency', 'editorial', 'author', 'location', 'information')"
+        },
+        "local_content_entries_slug_check": {
+          "name": "local_content_entries_slug_check",
+          "value": "length(trim(\"slug\")) > 0 AND \"slug\" = lower(\"slug\") AND instr(\"slug\", ' ') = 0 AND instr(\"slug\", '/') = 0 AND instr(\"slug\", '\\') = 0 AND instr(\"slug\", '?') = 0 AND instr(\"slug\", '#') = 0 AND instr(\"slug\", '%') = 0"
+        },
+        "local_content_entries_title_check": {
+          "name": "local_content_entries_title_check",
+          "value": "length(trim(\"title\")) > 0"
+        },
+        "local_content_entries_summary_check": {
+          "name": "local_content_entries_summary_check",
+          "value": "length(trim(\"summary\")) > 0"
+        },
+        "local_content_entries_body_check": {
+          "name": "local_content_entries_body_check",
+          "value": "length(trim(\"body\")) > 0"
+        },
+        "local_content_entries_synthetic_check": {
+          "name": "local_content_entries_synthetic_check",
+          "value": "\"synthetic_data\" IN (0, 1)"
+        },
+        "local_content_entries_provenance_check": {
+          "name": "local_content_entries_provenance_check",
+          "value": "\"provenance\" IN ('synthetic', 'owner_supplied')"
+        },
+        "local_content_entries_publication_check": {
+          "name": "local_content_entries_publication_check",
+          "value": "\"publication_state\" IN ('draft', 'published', 'unpublished', 'archived')"
+        },
+        "local_content_entries_visibility_check": {
+          "name": "local_content_entries_visibility_check",
+          "value": "\"visibility_state\" IN ('private', 'public')"
+        },
+        "local_content_entries_indexable_check": {
+          "name": "local_content_entries_indexable_check",
+          "value": "\n        \"is_indexable\" IN (0, 1)\n        AND (\n          \"is_indexable\" = 0\n          OR (\"publication_state\" = 'published' AND \"visibility_state\" = 'public')\n        )\n      "
+        }
+      }
+    },
+    "local_content_entry_relations": {
+      "name": "local_content_entry_relations",
+      "columns": {
+        "relation_pk": {
+          "name": "relation_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "source_entry_pk": {
+          "name": "source_entry_pk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_entry_pk": {
+          "name": "target_entry_pk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "relation_type": {
+          "name": "relation_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "local_content_entry_relations_edge_uq": {
+          "name": "local_content_entry_relations_edge_uq",
+          "columns": [
+            "source_entry_pk",
+            "target_entry_pk",
+            "relation_type"
+          ],
+          "isUnique": true
+        },
+        "local_content_entry_relations_source_order_idx": {
+          "name": "local_content_entry_relations_source_order_idx",
+          "columns": [
+            "source_entry_pk",
+            "sort_order",
+            "relation_pk"
+          ],
+          "isUnique": false
+        },
+        "local_content_entry_relations_target_idx": {
+          "name": "local_content_entry_relations_target_idx",
+          "columns": [
+            "target_entry_pk",
+            "source_entry_pk"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "local_content_entry_relations_source_entry_pk_local_content_entries_entry_pk_fk": {
+          "name": "local_content_entry_relations_source_entry_pk_local_content_entries_entry_pk_fk",
+          "tableFrom": "local_content_entry_relations",
+          "tableTo": "local_content_entries",
+          "columnsFrom": [
+            "source_entry_pk"
+          ],
+          "columnsTo": [
+            "entry_pk"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "local_content_entry_relations_target_entry_pk_local_content_entries_entry_pk_fk": {
+          "name": "local_content_entry_relations_target_entry_pk_local_content_entries_entry_pk_fk",
+          "tableFrom": "local_content_entry_relations",
+          "tableTo": "local_content_entries",
+          "columnsFrom": [
+            "target_entry_pk"
+          ],
+          "columnsTo": [
+            "entry_pk"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "local_content_entry_relations_not_self_check": {
+          "name": "local_content_entry_relations_not_self_check",
+          "value": "\"source_entry_pk\" <> \"target_entry_pk\""
+        },
+        "local_content_entry_relations_type_check": {
+          "name": "local_content_entry_relations_type_check",
+          "value": "\"relation_type\" IN ('related', 'parent', 'located_in', 'authored_by', 'associated_with')"
+        },
+        "local_content_entry_relations_sort_check": {
+          "name": "local_content_entry_relations_sort_check",
+          "value": "\"sort_order\" >= 0"
+        }
+      }
+    },
+    "local_content_media": {
+      "name": "local_content_media",
+      "columns": {
+        "media_pk": {
+          "name": "media_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "public_id": {
+          "name": "public_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_entry_pk": {
+          "name": "owner_entry_pk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "storage_object_ref": {
+          "name": "storage_object_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "upload_state": {
+          "name": "upload_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "width_px": {
+          "name": "width_px",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height_px": {
+          "name": "height_px",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "byte_size": {
+          "name": "byte_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "content_sha256": {
+          "name": "content_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rights_confirmation_state": {
+          "name": "rights_confirmation_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "rights_confirmed_at": {
+          "name": "rights_confirmed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "access_state": {
+          "name": "access_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'private'"
+        },
+        "public_preview_eligible": {
+          "name": "public_preview_eligible",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lifecycle_state": {
+          "name": "lifecycle_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'active'"
+        },
+        "cleanup_state": {
+          "name": "cleanup_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'not_required'"
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "local_content_media_public_id_uq": {
+          "name": "local_content_media_public_id_uq",
+          "columns": [
+            "public_id"
+          ],
+          "isUnique": true
+        },
+        "local_content_media_storage_ref_uq": {
+          "name": "local_content_media_storage_ref_uq",
+          "columns": [
+            "storage_object_ref"
+          ],
+          "isUnique": true
+        },
+        "local_content_media_owner_entry_idx": {
+          "name": "local_content_media_owner_entry_idx",
+          "columns": [
+            "owner_entry_pk"
+          ],
+          "isUnique": false
+        },
+        "local_content_media_cleanup_state_idx": {
+          "name": "local_content_media_cleanup_state_idx",
+          "columns": [
+            "cleanup_state"
+          ],
+          "isUnique": false
+        },
+        "local_content_media_preview_idx": {
+          "name": "local_content_media_preview_idx",
+          "columns": [
+            "owner_entry_pk",
+            "public_preview_eligible",
+            "lifecycle_state",
+            "media_pk"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "local_content_media_owner_entry_pk_local_content_entries_entry_pk_fk": {
+          "name": "local_content_media_owner_entry_pk_local_content_entries_entry_pk_fk",
+          "tableFrom": "local_content_media",
+          "tableTo": "local_content_entries",
+          "columnsFrom": [
+            "owner_entry_pk"
+          ],
+          "columnsTo": [
+            "entry_pk"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "local_content_media_public_id_check": {
+          "name": "local_content_media_public_id_check",
+          "value": "length(trim(\"public_id\")) > 0"
+        },
+        "local_content_media_storage_ref_check": {
+          "name": "local_content_media_storage_ref_check",
+          "value": "length(trim(\"storage_object_ref\")) > 0"
+        },
+        "local_content_media_upload_state_check": {
+          "name": "local_content_media_upload_state_check",
+          "value": "\"upload_state\" IN ('pending', 'available', 'failed', 'removed')"
+        },
+        "local_content_media_mime_check": {
+          "name": "local_content_media_mime_check",
+          "value": "\"mime_type\" IS NULL OR \"mime_type\" IN ('image/jpeg', 'image/png', 'image/webp')"
+        },
+        "local_content_media_byte_size_check": {
+          "name": "local_content_media_byte_size_check",
+          "value": "\"byte_size\" IS NULL OR (\"byte_size\" > 0 AND \"byte_size\" <= 5242880)"
+        },
+        "local_content_media_width_check": {
+          "name": "local_content_media_width_check",
+          "value": "\"width_px\" IS NULL OR \"width_px\" > 0"
+        },
+        "local_content_media_height_check": {
+          "name": "local_content_media_height_check",
+          "value": "\"height_px\" IS NULL OR \"height_px\" > 0"
+        },
+        "local_content_media_dimensions_pair_check": {
+          "name": "local_content_media_dimensions_pair_check",
+          "value": "(\"width_px\" IS NULL) = (\"height_px\" IS NULL)"
+        },
+        "local_content_media_checksum_check": {
+          "name": "local_content_media_checksum_check",
+          "value": "\n        \"content_sha256\" IS NULL\n        OR (\n          length(\"content_sha256\") = 64\n          AND \"content_sha256\" NOT GLOB '*[^0-9a-f]*'\n        )\n      "
+        },
+        "local_content_media_rights_state_check": {
+          "name": "local_content_media_rights_state_check",
+          "value": "\"rights_confirmation_state\" IN ('pending', 'confirmed')"
+        },
+        "local_content_media_rights_timestamp_pair_check": {
+          "name": "local_content_media_rights_timestamp_pair_check",
+          "value": "\n        (\"rights_confirmation_state\" = 'confirmed')\n        = (\"rights_confirmed_at\" IS NOT NULL)\n      "
+        },
+        "local_content_media_rights_timestamp_check": {
+          "name": "local_content_media_rights_timestamp_check",
+          "value": "\n        \"rights_confirmed_at\" IS NULL\n        OR (\n          strftime('%Y-%m-%dT%H:%M:%fZ', \"rights_confirmed_at\") IS NOT NULL\n          AND strftime('%Y-%m-%dT%H:%M:%fZ', \"rights_confirmed_at\") = \"rights_confirmed_at\"\n        )\n      "
+        },
+        "local_content_media_access_check": {
+          "name": "local_content_media_access_check",
+          "value": "\"access_state\" IN ('private', 'public_eligible')"
+        },
+        "local_content_media_preview_check": {
+          "name": "local_content_media_preview_check",
+          "value": "\"public_preview_eligible\" IN (0, 1)"
+        },
+        "local_content_media_lifecycle_check": {
+          "name": "local_content_media_lifecycle_check",
+          "value": "\"lifecycle_state\" IN ('active', 'removed')"
+        },
+        "local_content_media_cleanup_state_check": {
+          "name": "local_content_media_cleanup_state_check",
+          "value": "\"cleanup_state\" IN ('not_required', 'pending', 'in_progress', 'complete', 'failed')"
+        },
+        "local_content_media_removed_pair_check": {
+          "name": "local_content_media_removed_pair_check",
+          "value": "\n        (\"lifecycle_state\" = 'removed')\n        = (\"removed_at\" IS NOT NULL)\n      "
+        },
+        "local_content_media_removed_timestamp_check": {
+          "name": "local_content_media_removed_timestamp_check",
+          "value": "\n        \"removed_at\" IS NULL\n        OR (\n          strftime('%Y-%m-%dT%H:%M:%fZ', \"removed_at\") IS NOT NULL\n          AND strftime('%Y-%m-%dT%H:%M:%fZ', \"removed_at\") = \"removed_at\"\n        )\n      "
+        },
+        "local_content_media_cleanup_lifecycle_check": {
+          "name": "local_content_media_cleanup_lifecycle_check",
+          "value": "\n        (\"lifecycle_state\" = 'active'\n          AND \"cleanup_state\" IN ('not_required', 'complete', 'failed'))\n        OR (\"lifecycle_state\" = 'removed'\n          AND \"cleanup_state\" IN ('pending', 'in_progress', 'complete', 'failed'))\n      "
+        },
+        "local_content_media_public_preview_gate_check": {
+          "name": "local_content_media_public_preview_gate_check",
+          "value": "\n        \"public_preview_eligible\" = 0\n        OR (\n          \"lifecycle_state\" = 'active'\n          AND \"upload_state\" = 'available'\n          AND \"rights_confirmation_state\" = 'confirmed'\n          AND \"rights_confirmed_at\" IS NOT NULL\n          AND \"access_state\" = 'public_eligible'\n          AND \"mime_type\" IS NOT NULL\n          AND \"width_px\" IS NOT NULL\n          AND \"height_px\" IS NOT NULL\n          AND \"byte_size\" IS NOT NULL\n          AND \"content_sha256\" IS NOT NULL\n          AND \"cleanup_state\" IN ('not_required', 'complete')\n        )\n      "
+        },
+        "local_content_media_available_metadata_gate_check": {
+          "name": "local_content_media_available_metadata_gate_check",
+          "value": "\n        \"upload_state\" <> 'available'\n        OR (\n          \"lifecycle_state\" = 'active'\n          AND \"rights_confirmation_state\" = 'confirmed'\n          AND \"rights_confirmed_at\" IS NOT NULL\n          AND \"mime_type\" IS NOT NULL\n          AND \"width_px\" IS NOT NULL\n          AND \"height_px\" IS NOT NULL\n          AND \"byte_size\" IS NOT NULL\n          AND \"content_sha256\" IS NOT NULL\n          AND \"cleanup_state\" IN ('not_required', 'complete')\n        )\n      "
+        },
+        "local_content_media_public_access_gate_check": {
+          "name": "local_content_media_public_access_gate_check",
+          "value": "\n        \"access_state\" <> 'public_eligible'\n        OR (\n          \"lifecycle_state\" = 'active'\n          AND \"upload_state\" = 'available'\n          AND \"rights_confirmation_state\" = 'confirmed'\n          AND \"rights_confirmed_at\" IS NOT NULL\n          AND \"mime_type\" IS NOT NULL\n          AND \"width_px\" IS NOT NULL\n          AND \"height_px\" IS NOT NULL\n          AND \"byte_size\" IS NOT NULL\n          AND \"content_sha256\" IS NOT NULL\n          AND \"cleanup_state\" IN ('not_required', 'complete')\n        )\n      "
+        },
+        "local_content_media_upload_removed_pair_check": {
+          "name": "local_content_media_upload_removed_pair_check",
+          "value": "\n        (\"upload_state\" = 'removed')\n        = (\"lifecycle_state\" = 'removed')\n      "
+        },
+        "local_content_media_removed_preview_clear_check": {
+          "name": "local_content_media_removed_preview_clear_check",
+          "value": "\n        \"lifecycle_state\" <> 'removed'\n        OR (\n          \"public_preview_eligible\" = 0\n          AND \"access_state\" = 'private'\n        )\n      "
+        }
+      }
+    },
+    "media_objects": {
+      "name": "media_objects",
+      "columns": {
+        "media_pk": {
+          "name": "media_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "public_id": {
+          "name": "public_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_property_pk": {
+          "name": "owner_property_pk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "storage_object_ref": {
+          "name": "storage_object_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "upload_state": {
+          "name": "upload_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "access_state": {
+          "name": "access_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'private'"
+        },
+        "rights_state": {
+          "name": "rights_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "cleanup_state": {
+          "name": "cleanup_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'not_required'"
+        },
+        "byte_size": {
+          "name": "byte_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "width_px": {
+          "name": "width_px",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height_px": {
+          "name": "height_px",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "content_sha256": {
+          "name": "content_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "media_objects_public_id_uq": {
+          "name": "media_objects_public_id_uq",
+          "columns": [
+            "public_id"
+          ],
+          "isUnique": true
+        },
+        "media_objects_storage_ref_uq": {
+          "name": "media_objects_storage_ref_uq",
+          "columns": [
+            "storage_object_ref"
+          ],
+          "isUnique": true
+        },
+        "media_objects_pk_owner_uq": {
+          "name": "media_objects_pk_owner_uq",
+          "columns": [
+            "media_pk",
+            "owner_property_pk"
+          ],
+          "isUnique": true
+        },
+        "media_objects_owner_property_idx": {
+          "name": "media_objects_owner_property_idx",
+          "columns": [
+            "owner_property_pk"
+          ],
+          "isUnique": false
+        },
+        "media_objects_cleanup_state_idx": {
+          "name": "media_objects_cleanup_state_idx",
+          "columns": [
+            "cleanup_state"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "media_objects_owner_property_pk_properties_property_pk_fk": {
+          "name": "media_objects_owner_property_pk_properties_property_pk_fk",
+          "tableFrom": "media_objects",
+          "tableTo": "properties",
+          "columnsFrom": [
+            "owner_property_pk"
+          ],
+          "columnsTo": [
+            "property_pk"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "media_public_id_check": {
+          "name": "media_public_id_check",
+          "value": "length(trim(\"public_id\")) > 0"
+        },
+        "media_storage_ref_check": {
+          "name": "media_storage_ref_check",
+          "value": "length(trim(\"storage_object_ref\")) > 0"
+        },
+        "media_byte_size_check": {
+          "name": "media_byte_size_check",
+          "value": "\"byte_size\" IS NULL OR \"byte_size\" >= 0"
+        },
+        "media_width_check": {
+          "name": "media_width_check",
+          "value": "\"width_px\" IS NULL OR \"width_px\" > 0"
+        },
+        "media_height_check": {
+          "name": "media_height_check",
+          "value": "\"height_px\" IS NULL OR \"height_px\" > 0"
+        },
+        "media_dimensions_pair_check": {
+          "name": "media_dimensions_pair_check",
+          "value": "(\"width_px\" IS NULL) = (\"height_px\" IS NULL)"
+        },
+        "media_public_eligible_check": {
+          "name": "media_public_eligible_check",
+          "value": "\n        \"access_state\" <> 'public_eligible'\n        OR (\"upload_state\" = 'available' AND \"rights_state\" = 'cleared')\n      "
+        },
+        "media_cleanup_state_check": {
+          "name": "media_cleanup_state_check",
+          "value": "\"cleanup_state\" IN ('not_required', 'pending', 'complete')"
+        }
+      }
+    },
+    "properties": {
+      "name": "properties",
+      "columns": {
+        "property_pk": {
+          "name": "property_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "public_id": {
+          "name": "public_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "property_type": {
+          "name": "property_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "city_key": {
+          "name": "city_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "availability_state": {
+          "name": "availability_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "approval_state": {
+          "name": "approval_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "public_authorized": {
+          "name": "public_authorized",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "publication_state": {
+          "name": "publication_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "properties_public_id_uq": {
+          "name": "properties_public_id_uq",
+          "columns": [
+            "public_id"
+          ],
+          "isUnique": true
+        },
+        "properties_deleted_at_idx": {
+          "name": "properties_deleted_at_idx",
+          "columns": [
+            "deleted_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "properties_public_id_check": {
+          "name": "properties_public_id_check",
+          "value": "length(trim(\"public_id\")) > 0"
+        },
+        "properties_title_check": {
+          "name": "properties_title_check",
+          "value": "\"title\" IS NULL OR length(trim(\"title\")) > 0"
+        },
+        "properties_public_authorized_check": {
+          "name": "properties_public_authorized_check",
+          "value": "\"public_authorized\" IN (0, 1)"
+        },
+        "properties_publication_check": {
+          "name": "properties_publication_check",
+          "value": "\"publication_state\" IN ('draft', 'unpublished', 'published')"
+        },
+        "properties_published_gate_check": {
+          "name": "properties_published_gate_check",
+          "value": "\n        \"publication_state\" <> 'published'\n        OR (\n          \"approval_state\" = 'approved'\n          AND \"public_authorized\" = 1\n          AND \"published_at\" IS NOT NULL\n        )\n      "
+        }
+      }
+    },
+    "property_images": {
+      "name": "property_images",
+      "columns": {
+        "property_image_pk": {
+          "name": "property_image_pk",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "property_pk": {
+          "name": "property_pk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "media_pk": {
+          "name": "media_pk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "image_slot_id": {
+          "name": "image_slot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version_no": {
+          "name": "version_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "association_state": {
+          "name": "association_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'active'"
+        },
+        "is_current": {
+          "name": "is_current",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "alt_text": {
+          "name": "alt_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "property_images_slot_version_uq": {
+          "name": "property_images_slot_version_uq",
+          "columns": [
+            "property_pk",
+            "image_slot_id",
+            "version_no"
+          ],
+          "isUnique": true
+        },
+        "property_images_one_current_uq": {
+          "name": "property_images_one_current_uq",
+          "columns": [
+            "property_pk",
+            "image_slot_id"
+          ],
+          "isUnique": true,
+          "where": "\"is_current\" = 1 AND \"association_state\" = 'active'"
+        },
+        "property_images_public_order_idx": {
+          "name": "property_images_public_order_idx",
+          "columns": [
+            "property_pk",
+            "association_state",
+            "is_current",
+            "sort_order",
+            "property_image_pk"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "property_images_property_pk_properties_property_pk_fk": {
+          "name": "property_images_property_pk_properties_property_pk_fk",
+          "tableFrom": "property_images",
+          "tableTo": "properties",
+          "columnsFrom": [
+            "property_pk"
+          ],
+          "columnsTo": [
+            "property_pk"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "property_images_media_owner_fk": {
+          "name": "property_images_media_owner_fk",
+          "tableFrom": "property_images",
+          "tableTo": "media_objects",
+          "columnsFrom": [
+            "media_pk",
+            "property_pk"
+          ],
+          "columnsTo": [
+            "media_pk",
+            "owner_property_pk"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "property_images_slot_check": {
+          "name": "property_images_slot_check",
+          "value": "length(trim(\"image_slot_id\")) > 0"
+        },
+        "property_images_version_check": {
+          "name": "property_images_version_check",
+          "value": "\"version_no\" > 0"
+        },
+        "property_images_current_check": {
+          "name": "property_images_current_check",
+          "value": "\"is_current\" IN (0, 1)"
+        },
+        "property_images_sort_check": {
+          "name": "property_images_sort_check",
+          "value": "\"sort_order\" >= 0"
+        },
+        "property_images_active_pair_check": {
+          "name": "property_images_active_pair_check",
+          "value": "\n        (\"association_state\" = 'active' AND \"is_current\" = 1)\n        OR (\"association_state\" IN ('superseded', 'removed') AND \"is_current\" = 0)\n      "
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

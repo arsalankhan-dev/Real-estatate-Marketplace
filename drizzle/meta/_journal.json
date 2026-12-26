@@ -64,6 +64,13 @@
       "when": 1798216970001,
       "tag": "0008_local_content_media",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798274887446,
+      "tag": "0009_supreme_fixer",
+      "breakpoints": true
     }
   ]
 }

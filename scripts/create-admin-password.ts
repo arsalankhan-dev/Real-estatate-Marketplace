@@ -48,14 +48,16 @@ async function readHiddenPassword(prompt: string): Promise<string> {
 }
 
 async function main(): Promise<void> {
-  const first = await readHiddenPassword("New local admin password: ");
-  const second = await readHiddenPassword("Confirm local admin password: ");
+  const first = await readHiddenPassword("New admin password: ");
+  const second = await readHiddenPassword("Confirm admin password: ");
   if (first !== second) {
     throw new Error("Passwords do not match.");
   }
 
   const hash = await hashAdminPassword(first);
-  process.stdout.write(`Add this line to your ignored .env.local file:\nADMIN_PASSWORD_HASH=${hash}\n`);
+  process.stdout.write(
+    `Set this environment variable in .env.local or your deployment settings:\nADMIN_PASSWORD_HASH=${hash}\n`,
+  );
 }
 
 main().catch((error: unknown) => {
