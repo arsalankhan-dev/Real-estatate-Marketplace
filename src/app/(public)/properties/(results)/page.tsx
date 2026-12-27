@@ -74,17 +74,14 @@ function PropertySearchForm({
   return (
     <section
       aria-labelledby="search-heading"
-      className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6"
+      className="rounded-2xl border border-border bg-surface p-5 sm:p-6 lg:p-7"
     >
-      <div>
-        <h2
-          className="text-xl font-semibold tracking-tight text-foreground"
-          id="search-heading"
-        >
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="font-serif text-2xl font-medium tracking-tight text-foreground" id="search-heading">
           Refine your search
         </h2>
-        <p className="mt-1 text-sm text-secondary">
-          Choose from fields currently supported by the catalogue.
+        <p className="text-sm text-secondary">
+          Use the listing details available
         </p>
       </div>
       {invalidReason ? (
@@ -106,7 +103,7 @@ function PropertySearchForm({
         </p>
       ) : null}
       <form action="/properties" className="mt-5" method="get">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_0.9fr_auto]">
           <div>
             <label
               className="block text-sm font-medium text-foreground"
@@ -115,7 +112,7 @@ function PropertySearchForm({
               City
             </label>
             <select
-              className="mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 text-foreground"
+              className="mt-1 min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
               defaultValue={
                 page.filters.cities.includes(search.city ?? "")
                   ? (search.city ?? "")
@@ -140,7 +137,7 @@ function PropertySearchForm({
               Purpose
             </label>
             <select
-              className="mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 text-foreground"
+              className="mt-1 min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
               defaultValue={
                 page.filters.purposes.includes(search.purpose ?? "")
                   ? (search.purpose ?? "")
@@ -165,7 +162,7 @@ function PropertySearchForm({
               Property type
             </label>
             <select
-              className="mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 text-foreground"
+              className="mt-1 min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
               defaultValue={
                 page.filters.propertyTypes.includes(search.propertyType ?? "")
                   ? (search.propertyType ?? "")
@@ -184,13 +181,13 @@ function PropertySearchForm({
           </div>
           <div className="flex items-end gap-3">
             <button
-              className="min-h-12 flex-1 rounded-xl bg-accent px-4 py-2 font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+              className="min-h-12 flex-1 rounded-lg bg-accent px-4 py-2 font-semibold text-accent-contrast transition-opacity hover:opacity-90"
               type="submit"
             >
               Search
             </button>
             <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border px-4 font-medium text-foreground no-underline transition-colors hover:bg-surface-subtle"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-border px-4 font-medium text-foreground no-underline transition-colors hover:bg-surface-subtle"
               href="/properties"
             >
               Clear
@@ -225,10 +222,7 @@ async function SearchResults({
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2
-                className="text-2xl font-semibold tracking-tight text-foreground"
-                id="results-heading"
-              >
+              <h2 className="display-heading text-3xl text-foreground sm:text-4xl" id="results-heading">
                 Search results
               </h2>
               <p className="mt-1 text-sm text-secondary">
@@ -242,7 +236,7 @@ async function SearchResults({
           </div>
           {results.items.length > 0 ? (
             <>
-              <ul className="mt-5 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-6 grid list-none grid-cols-1 gap-5 p-0 md:grid-cols-2 xl:grid-cols-3">
                 {results.items.map((property) => (
                   <li key={property.publicId}>
                     <PropertyCard property={property} />
@@ -309,8 +303,17 @@ async function SearchResults({
 
 function ResultsLoading() {
   return (
-    <div aria-busy="true" className="mt-8" role="status">
-      <p className="text-secondary">Loading eligible properties and search options…</p>
+    <div aria-busy="true" className="mt-8 grid gap-4" role="status">
+      <p className="text-sm text-secondary">Loading properties and search options…</p>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((item) => (
+          <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4" key={item}>
+            <div className="aspect-[4/3] animate-pulse rounded-lg bg-surface-subtle" />
+            <div className="h-5 w-2/3 animate-pulse rounded bg-surface-subtle" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-surface-subtle" />
+          </div>
+        ))}
+      </div>
       <span className="sr-only">Property results are loading.</span>
     </div>
   );
@@ -319,19 +322,17 @@ function ResultsLoading() {
 export default function PropertiesPage({ searchParams }: PropertiesPageProps) {
   return (
     <main
-      className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
+      className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
       id="main-content"
       tabIndex={-1}
     >
       <header className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.12em] text-accent">
-          Property discovery
-        </p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-          Properties
+        <p className="eyebrow">Property discovery</p>
+        <h1 className="display-heading mt-3 text-4xl leading-tight text-foreground sm:text-5xl lg:text-6xl">
+          Find a property
         </h1>
-        <p className="mt-3 text-secondary">
-          Search eligible catalogue records by city, purpose, and property type.
+        <p className="mt-3 max-w-2xl text-base leading-7 text-secondary">
+          Explore approved homes, land, and spaces by location, purpose, and type.
         </p>
         <div className="mt-5">
           <CatalogueNotice />

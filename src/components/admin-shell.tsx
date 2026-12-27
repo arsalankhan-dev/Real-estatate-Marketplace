@@ -27,18 +27,18 @@ export async function AdminShell({
         Skip to admin content
       </a>
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-[4.5rem] w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link className="inline-flex min-h-11 items-center gap-3 rounded-lg text-foreground no-underline" href={workspaceHref}>
             <span
               aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-surface-subtle font-bold text-accent"
+              className="grid size-10 place-items-center rounded-xl bg-accent font-serif text-xl font-semibold text-accent-contrast"
             >
-              A
+              P
             </span>
-            <span className="grid leading-tight">
-              <span className="font-semibold tracking-tight">Property marketplace</span>
-              <span className="mt-1 text-xs font-medium text-muted">
-                Private admin workspace
+            <span className="grid gap-0.5 leading-tight">
+              <span className="text-sm font-bold tracking-[0.035em] sm:text-base">Property marketplace</span>
+              <span className="text-[0.68rem] font-medium tracking-wide text-muted">
+                Private administration
               </span>
             </span>
           </Link>
@@ -46,7 +46,7 @@ export async function AdminShell({
             <nav aria-label="Admin workspaces" className="flex flex-wrap gap-2">
               {canReadProperties ? (
                 <Link
-                  className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-surface-subtle"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
                   href="/admin"
                 >
                   Properties
@@ -54,7 +54,7 @@ export async function AdminShell({
               ) : null}
               {canReadContent ? (
                 <Link
-                  className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-surface-subtle"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
                   href="/admin/content"
                 >
                   Content
@@ -69,13 +69,13 @@ export async function AdminShell({
         </div>
       </header>
       <main
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
+        className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
         id="admin-main"
         tabIndex={-1}
       >
         {children}
       </main>
-      <footer className="border-t border-border bg-surface px-4 py-5 text-center text-sm text-muted">
+      <footer className="border-t border-border bg-surface px-4 py-5 text-center text-xs text-muted">
         Private administration · Property marketplace
       </footer>
     </div>

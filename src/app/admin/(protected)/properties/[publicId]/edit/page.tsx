@@ -155,19 +155,17 @@ export default async function EditPropertyPage({
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <Link className="inline-flex min-h-6 items-center py-1 text-sm font-medium text-accent" href="/admin">
-        Back to dashboard
+      <Link className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-4 hover:underline" href="/admin">
+        Back to properties
       </Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-accent">
-            {property.publicId}
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground">
+          <p className="eyebrow">Property reference · {property.publicId}</p>
+          <h1 className="display-heading mt-2 text-4xl leading-tight text-foreground sm:text-5xl">
             Edit property
           </h1>
         </div>
-        <span className="rounded-full bg-surface-subtle px-3 py-1 text-sm font-medium">
+        <span className="rounded-full border border-border px-3 py-1.5 text-sm font-medium capitalize text-secondary">
           {property.publicationState}
         </span>
       </div>
@@ -196,8 +194,9 @@ export default async function EditPropertyPage({
         </div>
       )}
 
-      <section className="mt-7 rounded-2xl border border-border bg-surface p-5 sm:p-8">
-        <h2 className="text-xl font-semibold">Property details</h2>
+      <section className="mt-8 rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:p-10">
+        <p className="eyebrow">Listing information</p>
+        <h2 className="mt-2 font-serif text-2xl font-medium text-foreground">Property details</h2>
         <div className="mt-5">
           <PropertyForm
             action={updateAction}
@@ -210,9 +209,10 @@ export default async function EditPropertyPage({
         </div>
       </section>
 
-      <section className="mt-7 rounded-2xl border border-border bg-surface p-5 sm:p-8">
-        <h2 className="text-xl font-semibold">Property images</h2>
-        <p className="mt-2 text-secondary">
+      <section className="mt-5 rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:p-10">
+        <p className="eyebrow">Local media</p>
+        <h2 className="mt-2 font-serif text-2xl font-medium text-foreground">Property images</h2>
+        <p className="mt-3 max-w-prose text-secondary">
           Local-only storage. Only the generated synthetic fixtures below can be uploaded;
           owner or client photographs are not accepted by this development workflow.
         </p>
@@ -236,7 +236,7 @@ export default async function EditPropertyPage({
         {imageRows.length > 0 ? (
           <ul className="mt-5 grid gap-4 sm:grid-cols-2">
             {imageRows.map((image) => (
-              <li className="rounded-xl border border-border p-3" key={image.propertyImagePk}>
+              <li className="min-w-0 rounded-xl border border-border p-3 sm:p-4" key={image.propertyImagePk}>
                 <div className="relative aspect-video overflow-hidden rounded-lg">
                   <Image
                     alt={image.altText ?? "Synthetic property image"}
@@ -249,8 +249,8 @@ export default async function EditPropertyPage({
                 <p className="mt-2 text-sm text-secondary">
                   Synthetic local test image · {image.mimeType} · {image.byteSize ?? 0} bytes
                 </p>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  <form action={uploadAction} className="grid gap-2">
+                <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                  <form action={uploadAction} className="grid min-w-0 content-start gap-2">
                     <input name="replaceImagePk" type="hidden" value={image.propertyImagePk} />
                     <label className="text-sm font-medium">
                       Replace image
@@ -258,18 +258,18 @@ export default async function EditPropertyPage({
                         accept="image/jpeg,image/png,image/webp"
                         aria-describedby={`image-upload-help${imageError ? " property-image-error" : ""}`}
                         aria-invalid={imageError ? true : undefined}
-                        className="mt-1 block max-w-full text-sm"
+                        className="mt-1 block min-h-11 w-full max-w-full text-sm file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-surface-subtle file:px-3 file:font-semibold"
                         name="image"
                         required
                         type="file"
                       />
                     </label>
-                    <button className="min-h-10 w-fit rounded-lg border border-border px-3 font-semibold" type="submit">
+                    <button className="min-h-11 w-full rounded-lg border border-border px-3 font-semibold transition-colors hover:border-accent hover:text-accent" type="submit">
                       Replace
                     </button>
                   </form>
-                  <form action={removePropertyImageAction.bind(null, publicId, image.propertyImagePk)}>
-                    <button className="min-h-10 rounded-lg border border-danger px-3 font-semibold text-danger" type="submit">
+                  <form action={removePropertyImageAction.bind(null, publicId, image.propertyImagePk)} className="flex items-end">
+                    <button className="min-h-11 w-full rounded-lg border border-danger px-3 font-semibold text-danger transition-colors hover:bg-danger/5" type="submit">
                       Remove image
                     </button>
                   </form>
@@ -280,36 +280,37 @@ export default async function EditPropertyPage({
         ) : (
           <p className="mt-4 text-secondary">No current images.</p>
         )}
-        <form action={uploadAction} className="mt-6 grid max-w-xl gap-3 border-t border-border pt-5">
-          <label className="grid gap-2 font-medium" htmlFor="property-image">
+        <form action={uploadAction} className="mt-7 grid max-w-xl gap-3 border-t border-border pt-5">
+          <label className="grid gap-2 text-sm font-semibold" htmlFor="property-image">
             Add image
             <input
               accept="image/jpeg,image/png,image/webp"
               aria-describedby={`image-upload-help${imageError ? " property-image-error" : ""}`}
               aria-invalid={imageError ? true : undefined}
-              className="max-w-full text-sm"
+              className="min-h-11 max-w-full text-sm file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-surface-subtle file:px-3 file:font-semibold"
               id="property-image"
               name="image"
               required
               type="file"
             />
           </label>
-          <button className="min-h-11 w-fit rounded-lg border border-border px-4 font-semibold" type="submit">
+          <button className="min-h-11 w-full rounded-lg border border-border px-4 font-semibold transition-colors hover:border-accent hover:text-accent sm:w-fit" type="submit">
             Add image
           </button>
         </form>
       </section>
 
       {cleanupRows.length > 0 ? (
-        <section className="mt-7 rounded-2xl border border-border bg-surface p-5 sm:p-8">
-          <h2 className="text-xl font-semibold">Local cleanup retries</h2>
+        <section className="mt-5 rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:p-10">
+          <p className="eyebrow">Media maintenance</p>
+          <h2 className="mt-2 font-serif text-2xl font-medium text-foreground">Local cleanup retries</h2>
           <p className="mt-2 text-secondary">
             These removed or replaced local files may still exist on disk.
           </p>
           <ul className="mt-4 grid gap-3">
             {cleanupRows.map((media) => (
               <li
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 last:border-0"
                 key={media.mediaPk}
               >
                 <div>
@@ -339,13 +340,16 @@ export default async function EditPropertyPage({
         </section>
       ) : null}
 
-      <section className="mt-7 grid gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-8">
-        <h2 className="text-xl font-semibold">Availability and publication</h2>
+      <section className="mt-5 grid gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:p-10">
+        <div>
+          <p className="eyebrow">Listing status</p>
+          <h2 className="mt-2 font-serif text-2xl font-medium text-foreground">Availability and publication</h2>
+        </div>
         <form action={availabilityAction} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <label className="grid gap-2 font-medium" htmlFor="availability-update">
+          <label className="grid gap-2 text-sm font-semibold" htmlFor="availability-update">
             Availability (free text)
             <input
-              className="min-h-11 rounded-lg border border-border bg-surface px-3"
+              className="min-h-12 min-w-0 rounded-lg border border-border bg-background px-4 text-foreground"
               aria-describedby={availabilityInvalid ? "property-validation-error" : undefined}
               aria-invalid={availabilityInvalid ? true : undefined}
               defaultValue={property.availabilityState ?? ""}
@@ -364,7 +368,7 @@ export default async function EditPropertyPage({
         <div className="flex flex-wrap gap-3">
           {property.publicationState === "published" ? (
             <form action={unpublishAction}>
-              <button className="min-h-11 rounded-lg border border-border px-4 font-semibold" type="submit">
+              <button className="min-h-11 rounded-lg border border-border px-4 font-semibold transition-colors hover:border-accent hover:text-accent" type="submit">
                 Unpublish
               </button>
             </form>
@@ -379,7 +383,7 @@ export default async function EditPropertyPage({
                 <input className="mt-1" name="confirmAuthorized" required type="checkbox" />
                 <span>I confirm this owner-managed record is authorized and approved for public display.</span>
               </label>
-              <button className="min-h-11 w-fit rounded-lg bg-accent px-4 font-semibold text-accent-contrast" type="submit">
+              <button className="min-h-11 w-full rounded-lg bg-accent px-4 font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:w-fit" type="submit">
                 Publish property
               </button>
             </form>
@@ -387,13 +391,14 @@ export default async function EditPropertyPage({
         </div>
       </section>
 
-      <section className="mt-7 rounded-2xl border border-danger/50 bg-surface p-5 sm:p-8">
-        <h2 className="text-xl font-semibold text-danger">Archive property</h2>
+      <section className="mt-5 rounded-2xl border border-danger/50 bg-surface p-5 sm:p-8 lg:p-10">
+        <p className="eyebrow text-danger">Destructive action</p>
+        <h2 className="mt-2 font-serif text-2xl font-medium text-danger">Archive property</h2>
         <p className="mt-2 text-secondary">
           Archiving unpublishes the property and retains its record and image history.
         </p>
         <form action={deleteAction} className="mt-4">
-          <button className="min-h-11 rounded-lg border border-danger px-4 font-semibold text-danger" type="submit">
+          <button className="min-h-11 rounded-lg border border-danger px-4 font-semibold text-danger transition-colors hover:bg-danger/5" type="submit">
             Archive property
           </button>
         </form>

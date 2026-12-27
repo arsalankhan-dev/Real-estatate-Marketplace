@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import Image from "next/image";
 import { CatalogueNotice } from "@/components/catalogue-notice";
 import { PropertyCard } from "@/components/public-property-card";
 import { getApplicationDatabase } from "@/lib/db/application-database";
@@ -17,8 +18,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Property marketplace | Find your next place",
-  description:
-    "Explore owner-managed properties and clearly labeled local demonstration content.",
+  description: "Explore property listings and locations across Pakistan.",
   robots: {
     index: false,
     follow: false,
@@ -164,31 +164,19 @@ function HomeState({
 }>) {
   return (
     <div
-      className={`rounded-2xl border bg-surface p-5 sm:p-6 ${
+      className={`rounded-2xl border bg-surface p-6 sm:p-8 ${
         error ? "border-danger" : "border-border"
       }`}
       role={error ? "alert" : "status"}
     >
       <h3
-        className={`text-lg font-semibold ${
+        className={`font-serif text-xl font-medium tracking-tight ${
           error ? "text-danger" : "text-foreground"
         }`}
       >
         {title}
       </h3>
       <p className="mt-2 text-secondary">{children}</p>
-    </div>
-  );
-}
-
-function LocalImagePlaceholder({ label }: Readonly<{ label: string }>) {
-  return (
-    <div
-      aria-label={`No approved image is available for this synthetic ${label} preview`}
-      className="mb-4 flex aspect-[16/9] items-center justify-center rounded-xl border border-border bg-surface-subtle px-4 text-center text-sm font-medium text-muted"
-      role="img"
-    >
-      Synthetic preview - no approved image
     </div>
   );
 }
@@ -223,24 +211,24 @@ function LocalContentCards({
   }
 
   return (
-    <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
       {items.map((item) => (
         <li key={item.publicId}>
-          <article className="flex h-full flex-col rounded-2xl border border-border bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
-            <LocalImagePlaceholder label={familyLabel.toLowerCase()} />
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">
-              Synthetic local preview
+          <article className="flex h-full flex-col rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-accent/50 sm:p-6">
+            <p className="eyebrow">
+              {familyLabel} · Synthetic preview
             </p>
-            <h3 className="mt-3 text-lg font-semibold leading-snug tracking-tight text-foreground">
+            <h3 className="mt-3 font-serif text-xl font-medium leading-snug tracking-tight text-foreground sm:text-2xl">
               {item.title}
             </h3>
-            <p className="mt-2 flex-1 text-sm text-secondary">{item.summary}</p>
+            <p className="mt-2 flex-1 text-sm leading-6 text-secondary">{item.summary}</p>
             <Link
               aria-label={`View ${familyLabel.toLowerCase()}: ${item.title}`}
-              className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent underline-offset-4 hover:underline"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-accent underline-offset-4 hover:underline"
               href={`${routePrefix}/${encodeURIComponent(item.slug)}`}
             >
-              View {familyLabel.toLowerCase()}
+              Explore {familyLabel.toLowerCase()}
+              <span aria-hidden="true">→</span>
             </Link>
           </article>
         </li>
@@ -275,27 +263,28 @@ function LocationCards({
   }
 
   return (
-    <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3">
+    <ul className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3">
       {items.map((item) => (
         <li key={item.publicId}>
           <Link
             aria-label={`Browse properties in ${item.title}`}
-            className="group flex min-h-44 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none"
+            className="group flex min-h-44 flex-col justify-between rounded-2xl border border-border bg-surface p-6 text-foreground no-underline transition-colors hover:border-accent/50"
             href={`/properties?city=${encodeURIComponent(item.title)}`}
           >
             <div>
-              <LocalImagePlaceholder label="location" />
-              <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-accent">
-                Synthetic location preview
+              <span className="eyebrow">
+                Location · Synthetic preview
               </span>
-              <span className="mt-3 block text-xl font-semibold tracking-tight text-foreground group-hover:text-accent">
+              <span className="mt-4 block font-serif text-2xl font-medium tracking-tight text-foreground group-hover:text-accent">
                 {item.title}
               </span>
-              <span className="mt-2 block text-sm text-secondary">
+              <span className="mt-2 block text-sm leading-6 text-secondary">
                 {item.summary}
               </span>
             </div>
-            <span className="mt-4 font-semibold text-accent">Browse properties →</span>
+            <span className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-accent">
+              Browse properties <span aria-hidden="true">→</span>
+            </span>
           </Link>
         </li>
       ))}
@@ -343,37 +332,38 @@ function HomeSearch() {
   return (
     <form
       action="/properties"
-      className="mx-auto mt-12 grid max-w-4xl gap-2 rounded-2xl border border-border bg-surface p-3 text-foreground shadow-lg sm:mt-9 sm:gap-3 sm:p-4"
+      className="mt-8 grid gap-4 rounded-2xl border border-border bg-surface p-4 text-foreground sm:mt-9 sm:p-5"
       method="get"
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <label className="sr-only" htmlFor="home-city">
-          City or locality
-        </label>
-        <input
-          autoComplete="address-level2"
-          className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-foreground placeholder:text-muted"
-          id="home-city"
-          maxLength={120}
-          name="city"
-          placeholder="Search a city or locality"
-          type="search"
-        />
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div className="grid min-w-0 gap-1.5">
+          <label className="text-xs font-semibold text-secondary" htmlFor="home-city">
+            City or locality
+          </label>
+          <input
+            autoComplete="address-level2"
+            className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground placeholder:text-muted"
+            id="home-city"
+            maxLength={120}
+            name="city"
+            placeholder="e.g. Islamabad"
+            type="search"
+          />
+        </div>
         <button
-          aria-label="Search properties"
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-4 font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:px-6"
+          className="inline-flex min-h-12 items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90"
           type="submit"
         >
-          Find
+          Search properties
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="sr-only" htmlFor="home-purpose">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <label className="text-xs font-semibold text-secondary" htmlFor="home-purpose">
             Looking to
           </label>
           <select
-            className="min-h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground sm:min-h-11"
+            className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
             defaultValue=""
             id="home-purpose"
             name="purpose"
@@ -383,12 +373,12 @@ function HomeSearch() {
             <option value="For Rent">Rent</option>
           </select>
         </div>
-        <div>
-          <label className="sr-only" htmlFor="home-property-type">
+        <div className="grid gap-1.5">
+          <label className="text-xs font-semibold text-secondary" htmlFor="home-property-type">
             Property type
           </label>
           <select
-            className="min-h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground sm:min-h-11"
+            className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
             defaultValue=""
             id="home-property-type"
             name="propertyType"
@@ -417,86 +407,73 @@ export default async function HomePage() {
 
   return (
     <main
-      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-2 py-2 sm:gap-8 sm:px-6 sm:py-7 lg:px-6"
+      className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-0 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
       id="main-content"
       tabIndex={-1}
     >
       <section
         aria-labelledby="home-title"
-        className="home-hero relative overflow-hidden rounded-2xl px-4 py-5 shadow-sm sm:rounded-3xl sm:px-9 sm:pt-12 sm:pb-11 lg:px-12"
+        className="home-hero relative isolate min-h-[44rem] overflow-hidden rounded-3xl bg-[#111c17] sm:min-h-[40rem] lg:min-h-[36rem]"
         data-home-section="hero-search"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full border-[36px] border-white/10 sm:-right-28 sm:-top-36 sm:size-96 sm:border-[48px]"
-        />
-        <div className="relative mx-auto max-w-5xl text-center">
+        <figure className="absolute inset-0 z-0 m-0">
+          <Image
+            alt="Contemporary home set among mature trees at dusk"
+            className="object-cover object-center"
+            fill
+            preload
+            sizes="(min-width: 1024px) 90vw, 100vw"
+            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=85"
+            unoptimized
+          />
+          <div aria-hidden="true" className="home-hero-overlay absolute inset-0" />
+          <figcaption className="absolute bottom-3 right-4 z-10 rounded-md bg-black/30 px-2 py-1 text-right text-xs font-medium text-white/90 backdrop-blur-sm sm:bottom-4 sm:right-5">
+            Architecture inspiration · not a property listing
+          </figcaption>
+        </figure>
+        <div className="relative z-10 flex min-h-[44rem] flex-col justify-center p-5 sm:min-h-[40rem] sm:p-8 lg:min-h-[36rem] lg:max-w-[54rem] lg:p-12 xl:p-14">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
+            Property discovery · Pakistan
+          </p>
           <h1
-            className="text-lg font-bold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]"
+            className="display-heading mt-4 max-w-[12ch] text-4xl leading-[1.06] text-white sm:text-5xl lg:text-[3.6rem]"
             id="home-title"
           >
-            Find a <span className="home-hero-highlight">place</span> that feels like yours.
+            Find a place that feels like yours.
           </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-xs opacity-90 sm:mt-3 sm:text-base">
-            Explore available properties and local discovery resources.
+          <p className="mt-5 max-w-xl text-base leading-7 text-white/85 sm:text-lg">
+            Search available homes, land, and spaces with the details that matter to you.
           </p>
-          <nav
-            aria-label="Quick search links"
-            className="mx-auto mt-3 flex w-full max-w-[14rem] items-center gap-1 rounded-xl border border-white/30 bg-white/10 p-1 sm:mt-4 sm:max-w-[18rem]"
-          >
-            <Link
-              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-              href="/properties?purpose=For%20Sale"
-            >
-              Buy
-            </Link>
-            <Link
-              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-              href="/properties?purpose=For%20Rent"
-            >
-              Rent
-            </Link>
-            <Link
-              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-              href="/agents"
-            >
-              Agents
-            </Link>
-          </nav>
           <HomeSearch />
         </div>
       </section>
 
       <section
         aria-labelledby="home-categories-title"
-        className="rounded-2xl border border-border bg-surface p-2 shadow-sm sm:p-4"
+        className="home-categories mt-6 sm:mt-8"
         data-home-section="property-categories"
       >
         <h2 className="sr-only" id="home-categories-title">
           Property categories
         </h2>
-        <ul className="grid list-none grid-cols-4 gap-0 p-0">
+        <ul className="grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
           {PROPERTY_CATEGORIES.map((category, index) => (
             <li className="min-w-0" key={category.kind}>
               <Link
-                className={`group flex h-full min-h-24 flex-col items-center justify-center rounded-xl px-1 py-2 text-center transition-colors hover:bg-surface-subtle sm:min-h-32 sm:px-2 ${
-                  index < PROPERTY_CATEGORIES.length - 1
-                    ? "border-r border-border"
-                    : ""
+                className={`group flex min-h-24 items-center gap-3 rounded-xl border border-border bg-surface px-4 py-4 text-left no-underline transition-colors hover:border-accent/50 sm:min-h-28 sm:gap-4 sm:px-5 ${
+                  index === PROPERTY_CATEGORIES.length - 1 ? "col-span-2 sm:col-span-1" : ""
                 }`}
                 href={category.href}
               >
                 <span
                   aria-hidden="true"
-                  className="grid size-9 place-items-center rounded-full bg-surface-subtle text-secondary transition-colors group-hover:bg-accent group-hover:text-accent-contrast sm:size-10"
+                  className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-subtle text-accent transition-colors group-hover:bg-accent group-hover:text-accent-contrast"
                 >
                   <CategoryIcon kind={category.kind} />
                 </span>
-                <span className="mt-1 whitespace-nowrap text-[11px] font-semibold text-foreground sm:mt-2 sm:text-sm">
-                  {category.title}
-                </span>
-                <span className="whitespace-nowrap text-[9px] text-secondary sm:text-xs">
-                  {category.description}
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground sm:text-base">{category.title}</span>
+                  <span className="mt-0.5 block text-xs text-secondary">{category.description}</span>
                 </span>
               </Link>
             </li>
@@ -506,7 +483,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="featured-properties-title"
-        className="scroll-mt-24"
+        className="home-section scroll-mt-24"
         data-home-section="featured-properties"
       >
         <SectionHeading
@@ -529,7 +506,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="popular-locations-title"
-        className="scroll-mt-24"
+        className="home-section scroll-mt-24"
         data-home-section="popular-locations"
       >
         <SectionHeading
@@ -547,7 +524,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="new-projects-title"
-        className="scroll-mt-24"
+        className="home-section scroll-mt-24"
         data-home-section="new-projects"
       >
         <SectionHeading
@@ -569,7 +546,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="featured-professionals-title"
-        className="scroll-mt-24"
+        className="home-section scroll-mt-24"
         data-home-section="featured-agents-agencies"
       >
         <SectionHeading
@@ -577,9 +554,9 @@ export default async function HomePage() {
           id="featured-professionals-title"
           title="Featured agents & agencies"
         />
-        <div className="mt-6 grid gap-8 lg:grid-cols-2">
+        <div className="mt-6 grid gap-10 lg:grid-cols-2">
           <div>
-            <h3 className="mb-4 text-lg font-semibold text-foreground">Agents</h3>
+            <h3 className="mb-4 border-b border-border pb-3 font-serif text-2xl font-medium text-foreground">Agents</h3>
             <LocalContentCards
               error={contentResult.status === "rejected"}
               familyLabel="Agent"
@@ -588,7 +565,7 @@ export default async function HomePage() {
             />
           </div>
           <div>
-            <h3 className="mb-4 text-lg font-semibold text-foreground">Agencies</h3>
+            <h3 className="mb-4 border-b border-border pb-3 font-serif text-2xl font-medium text-foreground">Agencies</h3>
             <LocalContentCards
               error={contentResult.status === "rejected"}
               familyLabel="Agency"
@@ -601,7 +578,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="latest-articles-title"
-        className="scroll-mt-24"
+        className="home-section scroll-mt-24"
         data-home-section="latest-articles"
       >
         <SectionHeading
@@ -623,36 +600,28 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="home-cta-title"
-        className="scroll-mt-24 rounded-3xl border border-border bg-surface-subtle px-5 py-8 sm:px-9 sm:py-10"
+        className="home-cta home-section scroll-mt-24 rounded-2xl bg-surface-subtle px-5 py-8 sm:px-9 sm:py-10"
         data-home-section="cta"
       >
         <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-accent">
-              Start exploring
-            </p>
+            <p className="eyebrow">Start exploring</p>
             <h2
-              className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+              className="display-heading mt-2 text-3xl leading-tight text-foreground sm:text-4xl"
               id="home-cta-title"
             >
               Your next search starts here.
             </h2>
             <p className="mt-2 max-w-2xl text-secondary">
-              Browse eligible properties or explore synthetic location guides.
+              Begin with the locations and property types that suit your search.
             </p>
           </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div className="flex w-full flex-col sm:w-auto">
             <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-5 font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-accent-contrast no-underline transition-opacity hover:text-accent-contrast hover:opacity-90"
               href="/properties"
             >
-              Browse properties
-            </Link>
-            <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-surface px-5 font-semibold text-foreground transition-colors hover:bg-background"
-              href="/cities"
-            >
-              Explore locations
+              Explore properties
             </Link>
           </div>
         </div>

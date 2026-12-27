@@ -11,33 +11,35 @@ const navigationLinks = [
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 shadow-sm backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 py-1.5 sm:px-6 sm:py-2.5 lg:px-6">
+    <header className="site-header sticky top-0 z-40 border-b border-border bg-surface">
+      <div className="mx-auto flex min-h-[4.5rem] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           aria-label="Property marketplace home"
-          className="group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg text-foreground no-underline sm:gap-3"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-3 rounded-lg text-foreground no-underline"
           href="/"
         >
           <span
             aria-hidden="true"
-            className="grid size-9 place-items-center rounded-xl bg-accent text-lg font-bold text-accent-contrast shadow-sm sm:size-10"
+            className="grid size-10 place-items-center rounded-xl bg-accent font-serif text-xl font-semibold text-accent-contrast"
           >
             P
           </span>
-          <span className="grid leading-tight">
-            <span className="font-semibold tracking-tight">Property marketplace</span>
-            <span className="hidden pt-0.5 text-xs font-normal text-muted sm:block">
-              Find your next place
+          <span className="grid gap-0.5 leading-tight">
+            <span className="text-sm font-bold tracking-[0.035em] sm:text-base">
+              Property marketplace
+            </span>
+            <span className="text-[0.68rem] font-medium tracking-wide text-muted">
+              Real estate in Pakistan
             </span>
           </span>
         </Link>
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-0.5 lg:flex"
         >
           {navigationLinks.map((item) => (
             <Link
-              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-secondary transition-colors hover:bg-surface-subtle hover:text-foreground"
+              className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[0.84rem] font-medium text-secondary no-underline transition-colors hover:text-accent xl:px-3"
               href={item.href}
               key={item.href}
             >
@@ -45,10 +47,16 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <details className="relative ml-auto md:hidden">
+        <Link
+          className="hidden min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-contrast no-underline transition-colors hover:text-accent-contrast hover:opacity-90 lg:inline-flex"
+          href="/properties"
+        >
+          Browse properties
+        </Link>
+        <details className="relative ml-auto lg:hidden">
           <summary
             aria-label="Main navigation menu"
-            className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-lg border border-border text-foreground focus-visible:outline-offset-2"
+            className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-surface-subtle focus-visible:outline-offset-2"
             role="button"
           >
             <svg
@@ -66,17 +74,23 @@ export function SiteHeader() {
           </summary>
           <nav
             aria-label="Mobile navigation"
-            className="absolute right-0 top-full mt-2 grid w-56 gap-1 rounded-2xl border border-border bg-surface p-2 shadow-lg"
+            className="absolute right-0 top-full mt-2 grid w-[min(18rem,calc(100vw-2rem))] gap-1 rounded-xl border border-border bg-surface p-2 shadow-lg"
           >
             {navigationLinks.map((item) => (
               <Link
-                className="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-secondary transition-colors hover:bg-surface-subtle hover:text-foreground"
+                className="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-secondary no-underline transition-colors hover:bg-surface-subtle hover:text-foreground"
                 href={item.href}
                 key={item.href}
               >
                 {item.label}
               </Link>
             ))}
+            <Link
+              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-3 font-semibold text-accent-contrast no-underline hover:text-accent-contrast"
+              href="/properties"
+            >
+              Browse properties
+            </Link>
           </nav>
         </details>
       </div>

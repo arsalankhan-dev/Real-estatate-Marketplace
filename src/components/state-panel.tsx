@@ -20,7 +20,9 @@ export function StatePanel({
   const headingId = useId();
   const Heading = headingLevel;
   const headingSize =
-    headingLevel === "h1" ? "text-3xl sm:text-4xl" : "text-xl";
+    headingLevel === "h1"
+      ? "display-heading text-4xl leading-tight sm:text-5xl"
+      : "font-serif text-2xl font-medium";
   const toneStyles = {
     neutral: "border-border",
     error: "border-danger",
@@ -35,13 +37,13 @@ export function StatePanel({
   return (
     <section
       aria-labelledby={headingId}
-      className={`w-full rounded-2xl border bg-surface p-6 shadow-sm sm:p-8 ${toneStyles[tone]}`}
+      className={`w-full rounded-2xl border bg-surface p-6 sm:p-9 ${toneStyles[tone]}`}
       data-tone={tone}
       id={id}
       role={announcement}
     >
       <Heading
-        className={`${headingSize} font-semibold tracking-tight ${headingColor[tone]}`}
+        className={`${headingSize} ${headingColor[tone]}`}
         id={headingId}
       >
         {title}

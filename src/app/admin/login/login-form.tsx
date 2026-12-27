@@ -40,10 +40,11 @@ export function AdminLoginForm({
             autoComplete="username"
             aria-describedby={state.status === "error" ? "admin-login-error" : undefined}
             aria-invalid={state.status === "error" ? true : undefined}
-            className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-foreground"
+            className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-4 text-foreground"
             id="admin-identity"
             maxLength={254}
             name="identity"
+            placeholder="Email or username"
             required
             type="text"
           />
@@ -57,7 +58,7 @@ export function AdminLoginForm({
           autoComplete="current-password"
           aria-describedby={state.status === "error" ? "admin-login-error" : undefined}
           aria-invalid={state.status === "error" ? true : undefined}
-          className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-foreground"
+          className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-4 text-foreground"
           id="admin-password"
           maxLength={1024}
           name="password"
@@ -78,7 +79,7 @@ export function AdminLoginForm({
         </p>
       )}
       <button
-        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-5 py-3 font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-5 py-3 font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
         disabled={pending}
         type="submit"
       >

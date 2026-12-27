@@ -17,6 +17,18 @@ const errors: Record<string, string> = {
   "not-found": "The requested property is no longer available.",
 };
 
+function AdminMetric({
+  label,
+  value,
+}: Readonly<{ label: string; value: number }>) {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <p className="text-sm font-medium text-secondary">{label}</p>
+      <p className="display-heading mt-2 text-4xl text-foreground">{value}</p>
+    </div>
+  );
+}
+
 export const metadata = {
   title: "Admin dashboard",
   robots: { index: false, follow: false },
@@ -56,22 +68,20 @@ export default async function AdminHomePage({
     <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
-            Private administration
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Property dashboard
+          <p className="eyebrow">Private administration</p>
+          <h1 className="display-heading mt-2 text-4xl leading-tight text-foreground sm:text-5xl">
+            Properties
           </h1>
+          <p className="mt-3 max-w-prose text-sm leading-6 text-secondary">
+            Manage owner-provided records separately from the public marketplace.
+          </p>
         </div>
         <form action={logoutAdminAction}>
-          <button className="min-h-11 rounded-lg border border-border px-4 font-semibold" type="submit">
+          <button className="min-h-11 rounded-lg border border-border px-4 font-semibold transition-colors hover:border-accent hover:text-accent" type="submit">
             Sign out
           </button>
         </form>
       </div>
-      <p className="mt-2 max-w-prose text-secondary">
-        Manage owner-provided records separately from the read-only buyer website.
-      </p>
 
       {query.notice && (
         <div className="mt-6">
@@ -88,35 +98,29 @@ export default async function AdminHomePage({
         </div>
       )}
 
-      <section aria-label="Property totals" className="mt-7 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-surface p-5">
-          <p className="text-sm text-secondary">Active properties</p>
-          <p className="mt-2 text-3xl font-semibold">{allActive.length}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-5">
-          <p className="text-sm text-secondary">Drafts</p>
-          <p className="mt-2 text-3xl font-semibold">{draftCount}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-5">
-          <p className="text-sm text-secondary">Published</p>
-          <p className="mt-2 text-3xl font-semibold">{publishedCount}</p>
-        </div>
+      <section aria-label="Property totals" className="mt-8 grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <AdminMetric label="Active properties" value={allActive.length} />
+        <AdminMetric label="Drafts" value={draftCount} />
+        <AdminMetric label="Published" value={publishedCount} />
       </section>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">
-          {showArchived ? "Archived properties" : "Properties"}
-        </h2>
-        <div className="flex flex-wrap gap-3">
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <p className="eyebrow">Listing management</p>
+          <h2 className="mt-2 font-serif text-2xl font-medium text-foreground">
+            {showArchived ? "Archived properties" : "All properties"}
+          </h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Link
-            className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 font-semibold no-underline"
+            className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 font-semibold text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
             href={showArchived ? "/admin" : "/admin?archived=1"}
           >
             {showArchived ? "View active" : "View archived"}
           </Link>
           {!showArchived && (
             <Link
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-contrast no-underline"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-contrast no-underline hover:text-accent-contrast"
               href="/admin/properties/new"
             >
               Add property
@@ -130,41 +134,43 @@ export default async function AdminHomePage({
           <StatePanel title={showArchived ? "No archived properties" : "No properties yet"}>
             {showArchived
               ? "Archived records will appear here and can be restored as drafts."
-              : "Create a private draft to begin managing the local catalogue."}
+              : "Create a private draft to begin managing owner-provided property records."}
           </StatePanel>
         </div>
       ) : (
-        <ul className="mt-4 grid gap-3">
+        <ul className="mt-2 grid list-none p-0">
           {listing.map((property) => (
             <li
-              className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5"
+              className="grid gap-4 border-b border-border py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
               key={property.publicId}
             >
               <div className="min-w-0">
-                <h3 className="truncate text-lg font-semibold">
+                <h3 className="truncate font-serif text-xl font-medium text-foreground sm:text-2xl">
                   {property.title || "Untitled draft"}
                 </h3>
-                <p className="mt-1 text-sm text-secondary">
+                <p className="mt-2 text-sm text-secondary">
                   {[property.cityKey, property.propertyType, property.availabilityState]
                     .filter(Boolean)
                     .join(" · ") || "No location or availability entered"}
                 </p>
-                <p className="mt-1 text-sm text-muted">
+                <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted">
                   {property.deletedAt ? "Archived" : property.publicationState}
+                  <span className="px-2" aria-hidden="true">·</span>
+                  Reference {property.publicId}
                 </p>
               </div>
               {property.deletedAt ? (
                 <form action={restorePropertyAction.bind(null, property.publicId)}>
-                  <button className="min-h-11 rounded-lg border border-border px-4 font-semibold" type="submit">
+                  <button className="min-h-11 w-full rounded-lg border border-border px-4 font-semibold transition-colors hover:border-accent hover:text-accent sm:w-auto" type="submit">
                     Restore as draft
                   </button>
                 </form>
               ) : (
                 <Link
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 font-semibold no-underline"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 font-semibold text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
                   href={`/admin/properties/${encodeURIComponent(property.publicId)}/edit`}
                 >
-                  Manage
+                  Edit property
                 </Link>
               )}
             </li>

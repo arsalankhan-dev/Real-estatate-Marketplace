@@ -11,6 +11,56 @@ import {
 } from "@/lib/auth";
 import { AdminLoginForm } from "./login-form";
 
+function SignInWorkspace({
+  identityRequired,
+  description,
+}: Readonly<{
+  identityRequired: boolean;
+  description: string;
+}>) {
+  return (
+    <AdminShell>
+      <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[0.9fr_1.1fr]">
+        <section className="flex flex-col justify-between gap-12 bg-accent p-6 text-accent-contrast sm:p-9 lg:p-12">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent-contrast/75">
+              Private workspace
+            </p>
+            <h2 className="display-heading mt-5 max-w-[12ch] text-3xl leading-tight sm:text-4xl">
+              Property management, kept considered.
+            </h2>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-accent-contrast/80">
+              Update owner-provided listings and their approval status from one
+              private workspace.
+            </p>
+          </div>
+          <p className="text-xs font-medium tracking-wide text-accent-contrast/70">
+            Administrator access only
+          </p>
+        </section>
+        <section className="p-6 sm:p-9 lg:p-12">
+          <p className="eyebrow">Administrator access</p>
+          <h1 className="display-heading mt-3 text-4xl leading-tight text-foreground sm:text-5xl">
+            Sign in
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-6 text-secondary">
+            {description}
+          </p>
+          <div className="mt-7">
+            <AdminLoginForm identityRequired={identityRequired} />
+          </div>
+          <Link
+            className="mt-6 inline-flex min-h-11 items-center font-semibold text-accent underline-offset-4 hover:underline"
+            href="/"
+          >
+            Return to the marketplace
+          </Link>
+        </section>
+      </div>
+    </AdminShell>
+  );
+}
+
 export const metadata: Metadata = {
   title: "Admin sign-in",
   robots: {
@@ -28,25 +78,10 @@ export default async function AdminLoginPage() {
 
   if (productionLoginConfigured && authState.status === "denied") {
     return (
-      <AdminShell>
-        <div className="mx-auto w-full max-w-xl">
-          <div className="mb-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
-              Private workspace
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Admin sign-in
-            </h1>
-            <p className="mt-3 max-w-prose text-secondary">
-              Sign in with the configured administrator email or username and
-              password.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
-            <AdminLoginForm identityRequired />
-          </div>
-        </div>
-      </AdminShell>
+      <SignInWorkspace
+        description="Use your configured administrator email or username and password."
+        identityRequired
+      />
     );
   }
 
@@ -67,25 +102,10 @@ export default async function AdminLoginPage() {
 
   if (localLoginConfigured && authState.status === "denied") {
     return (
-      <AdminShell>
-        <div className="mx-auto w-full max-w-xl">
-          <div className="mb-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
-              Private workspace
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Admin sign-in
-            </h1>
-            <p className="mt-3 max-w-prose text-secondary">
-              Sign in to manage property records, availability, and synthetic
-              local image fixtures.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
-            <AdminLoginForm />
-          </div>
-        </div>
-      </AdminShell>
+      <SignInWorkspace
+        description="Sign in to manage property records, availability, and approved media."
+        identityRequired={false}
+      />
     );
   }
 

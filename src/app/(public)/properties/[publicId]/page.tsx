@@ -79,7 +79,7 @@ export default async function PropertyDetailPage({
 
   return (
     <main
-      className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
+      className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
       id="main-content"
       tabIndex={-1}
     >
@@ -93,26 +93,24 @@ export default async function PropertyDetailPage({
         </ol>
       </nav>
 
-      <header className="mt-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl">
+      <header className="mt-7 flex flex-wrap items-end justify-between gap-5">
+        <div className="max-w-4xl">
           {isSynthetic ? (
-            <p className="mb-3 inline-flex rounded-full border border-border bg-surface-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-accent">
-              Synthetic local property
+            <p className="eyebrow mb-3">
+              Local test record · not a real listing
             </p>
           ) : null}
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
-            Property details
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <p className="eyebrow">Property details</p>
+          <h1 className="display-heading mt-2 text-4xl leading-tight text-foreground sm:text-5xl lg:text-6xl">
             {title}
           </h1>
-          {city ? <p className="mt-3 text-lg text-secondary">{city}</p> : null}
+          {city ? <p className="mt-3 text-lg font-medium text-secondary">{city}</p> : null}
         </div>
         <Link
-          className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 font-semibold text-foreground no-underline transition-colors hover:bg-surface-subtle"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 font-semibold text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
           href="/properties"
         >
-          Browse properties
+          Back to properties
         </Link>
       </header>
 
@@ -120,25 +118,26 @@ export default async function PropertyDetailPage({
         <CatalogueNotice />
       </div>
 
-      <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(16rem,0.75fr)]">
-        <section aria-label="Property images" className="min-w-0">
+      <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(17rem,0.7fr)] xl:gap-8">
+        <section aria-label="Property photography" className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
           <PropertyImages
             altFallback={`Image for ${title}`}
             images={property.images}
             mode="gallery"
           />
         </section>
-        <aside className="h-fit rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-accent">
-            Listing summary
+        <aside className="h-fit rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <p className="eyebrow">Listing reference</p>
+          <p className="mt-2 break-all font-mono text-sm text-secondary">
+            {property.publicId}
           </p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">
-            Property overview
+          <h2 className="mt-7 font-serif text-2xl font-medium tracking-tight text-foreground">
+            Property details
           </h2>
-          <dl className="mt-5 divide-y divide-border">
-            {city ? <div className="grid gap-1 py-3 first:pt-0"><dt className="text-sm text-muted">City or locality</dt><dd className="font-medium text-foreground">{city}</dd></div> : null}
-            {purpose ? <div className="grid gap-1 py-3"><dt className="text-sm text-muted">Purpose</dt><dd className="font-medium text-foreground">{purpose}</dd></div> : null}
-            {propertyType ? <div className="grid gap-1 py-3 last:pb-0"><dt className="text-sm text-muted">Property type</dt><dd className="font-medium text-foreground">{propertyType}</dd></div> : null}
+          <dl className="mt-4 divide-y divide-border border-t border-border">
+            {city ? <div className="grid gap-1 py-3"><dt className="text-xs font-medium text-muted">City or locality</dt><dd className="font-medium text-foreground">{city}</dd></div> : null}
+            {purpose ? <div className="grid gap-1 py-3"><dt className="text-xs font-medium text-muted">Purpose</dt><dd className="font-medium text-foreground">{purpose}</dd></div> : null}
+            {propertyType ? <div className="grid gap-1 py-3"><dt className="text-xs font-medium text-muted">Property type</dt><dd className="font-medium text-foreground">{propertyType}</dd></div> : null}
           </dl>
         </aside>
       </div>
@@ -146,10 +145,10 @@ export default async function PropertyDetailPage({
       {description ? (
         <section
           aria-labelledby="property-description-heading"
-          className="mt-7 max-w-4xl rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7"
+          className="mt-7 max-w-4xl rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
           <h2
-            className="text-xl font-semibold tracking-tight text-foreground"
+            className="font-serif text-2xl font-medium tracking-tight text-foreground"
             id="property-description-heading"
           >
             About this property

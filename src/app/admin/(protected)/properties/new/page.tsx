@@ -44,20 +44,18 @@ export default async function NewPropertyPage({
       ? formatAdminPropertyValidationMessage(invalidField, validationIssue)
       : "Review the property fields and try again.";
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <Link className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-accent underline-offset-4 hover:underline" href="/admin">
-        Back to dashboard
+    <div className="mx-auto w-full max-w-4xl">
+      <Link className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-4 hover:underline" href="/admin">
+        Back to properties
       </Link>
       <header className="mt-3">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
-          Property management
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        <p className="eyebrow">Property management</p>
+        <h1 className="display-heading mt-2 text-4xl leading-tight text-foreground sm:text-5xl">
           Add property
         </h1>
-        <p className="mt-2 max-w-prose text-secondary">
-          New records are saved privately as drafts. Enter only approved
-          property information.
+        <p className="mt-3 max-w-prose text-secondary">
+          New records stay private as drafts. Add information approved by the
+          property owner.
         </p>
       </header>
       {error && (
@@ -74,7 +72,7 @@ export default async function NewPropertyPage({
           </StatePanel>
         </div>
       )}
-      <div className="mt-7 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
+      <div className="mt-8 rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:p-10">
         <PropertyForm
           action={createPropertyDraftAction}
           invalidFields={invalidField ? [invalidField] : []}

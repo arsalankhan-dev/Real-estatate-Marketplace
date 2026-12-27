@@ -17,13 +17,13 @@ export function PropertyImages({
   if (eligibleImages.length === 0) {
     return (
       <div
-        aria-label="No eligible property images"
-        className={`flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-4 text-center text-sm text-muted ${
-          mode === "gallery" ? "min-h-64 sm:min-h-80" : "aspect-[4/3]"
+        aria-label="No rights-cleared property photography is available"
+        className={`flex items-center justify-center border-b border-border bg-surface-subtle px-5 text-center text-sm text-muted ${
+          mode === "gallery" ? "aspect-[16/10]" : "aspect-[4/3]"
         }`}
         role="img"
       >
-        No rights-cleared images are available.
+        No approved property photography is available.
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function PropertyImages({
     <div
       className={
         mode === "gallery"
-          ? "grid grid-cols-1 gap-4 sm:grid-cols-2"
+          ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
           : "grid grid-cols-1"
       }
     >

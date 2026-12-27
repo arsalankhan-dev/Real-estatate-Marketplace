@@ -12,7 +12,7 @@ type PropertyFormProps = Readonly<{
 }>;
 
 const fieldClassName =
-  "min-h-12 w-full rounded-xl border border-border bg-background px-3 text-foreground";
+  "min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-4 text-foreground";
 
 export function PropertyForm({
   action,
@@ -23,7 +23,7 @@ export function PropertyForm({
   validationErrorId,
 }: PropertyFormProps) {
   return (
-    <form action={action} className="grid gap-5">
+    <form action={action} className="grid gap-6">
       {!showAvailability ? (
         <input
           name="availabilityState"
@@ -32,7 +32,7 @@ export function PropertyForm({
         />
       ) : null}
       <div className="grid gap-2">
-        <label className="font-medium" htmlFor="title">
+        <label className="text-sm font-semibold" htmlFor="title">
           Property title <span aria-hidden="true">*</span>
         </label>
         <input
@@ -48,7 +48,7 @@ export function PropertyForm({
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="grid gap-2">
-          <label className="font-medium" htmlFor="purpose">
+          <label className="text-sm font-semibold" htmlFor="purpose">
             Purpose
           </label>
           <input
@@ -62,7 +62,7 @@ export function PropertyForm({
           />
         </div>
         <div className="grid gap-2">
-          <label className="font-medium" htmlFor="propertyType">
+          <label className="text-sm font-semibold" htmlFor="propertyType">
             Property type
           </label>
           <input
@@ -77,7 +77,7 @@ export function PropertyForm({
         </div>
       </div>
       <div className="grid gap-2">
-        <label className="font-medium" htmlFor="cityKey">
+        <label className="text-sm font-semibold" htmlFor="cityKey">
           City or locality
         </label>
         <input
@@ -91,11 +91,11 @@ export function PropertyForm({
         />
       </div>
       <div className="grid gap-2">
-        <label className="font-medium" htmlFor="description">
+        <label className="text-sm font-semibold" htmlFor="description">
           Description
         </label>
         <textarea
-          className="min-h-36 w-full rounded-xl border border-border bg-background px-3 py-3 text-foreground"
+          className="min-h-40 w-full min-w-0 resize-y rounded-lg border border-border bg-background px-4 py-3 text-foreground"
           defaultValue={property?.description ?? ""}
           id="description"
           aria-describedby={invalidFields?.includes("description") ? validationErrorId : undefined}
@@ -107,7 +107,7 @@ export function PropertyForm({
       </div>
       {showAvailability ? (
         <div className="grid gap-2">
-          <label className="font-medium" htmlFor="availabilityState">
+          <label className="text-sm font-semibold" htmlFor="availabilityState">
             Availability
           </label>
           <input
@@ -125,7 +125,7 @@ export function PropertyForm({
         </div>
       ) : null}
       <PendingSubmitButton
-        className="inline-flex min-h-12 w-fit items-center justify-center rounded-xl bg-accent px-5 py-3 font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-5 py-3 font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:w-fit"
         pendingLabel="Saving…"
       >
         {submitLabel}

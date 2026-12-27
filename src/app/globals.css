@@ -2,30 +2,29 @@
 
 :root {
   color-scheme: light;
-  --bg: #f7f8f6;
+  --bg: #f7f7f3;
   --bg-elevated: #ffffff;
-  --bg-subtle: #edf1ee;
-  --border: #d8e0db;
-  --text-primary: #17221e;
-  --text-secondary: #46554e;
-  --text-muted: #63716a;
-  --accent: #176b63;
+  --bg-subtle: #eef0eb;
+  --border: #d9ded8;
+  --text-primary: #1b2822;
+  --text-secondary: #526158;
+  --text-muted: #707c74;
+  --accent: #1d5a4a;
   --accent-contrast: #ffffff;
   --focus: #245fdb;
   --danger: #b42318;
   --danger-contrast: #ffffff;
-  --success: #176b63;
+  --success: #1d5a4a;
   --warning: #8a4b08;
-  --home-hero-start: #164f48;
-  --home-hero-end: #176b63;
-  --home-hero-highlight: #f6d16b;
-  --font-system:
+  --font-body:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia,
+    serif;
 
   background: var(--bg);
   color: var(--text-primary);
-  font-family: var(--font-system);
+  font-family: var(--font-body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -45,29 +44,27 @@
   --color-danger-contrast: var(--danger-contrast);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --font-sans: var(--font-system);
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #111815;
-    --bg-elevated: #1b2420;
-    --bg-subtle: #232f29;
-    --border: #34433b;
-    --text-primary: #edf3f0;
-    --text-secondary: #c1cec7;
-    --text-muted: #a6b4ac;
-    --accent: #70c6b3;
-    --accent-contrast: #10201b;
+    --bg: #121916;
+    --bg-elevated: #1a231e;
+    --bg-subtle: #222d27;
+    --border: #354139;
+    --text-primary: #f0f3ef;
+    --text-secondary: #c2ccc4;
+    --text-muted: #a2aea5;
+    --accent: #8ac2a8;
+    --accent-contrast: #14231b;
     --focus: #8db5ff;
     --danger: #ff938a;
     --danger-contrast: #27100e;
-    --success: #70c6b3;
+    --success: #8ac2a8;
     --warning: #f0bf79;
-    --home-hero-start: #163b35;
-    --home-hero-end: #1d5a4f;
-    --home-hero-highlight: #f4cf78;
   }
 }
 
@@ -83,17 +80,65 @@
   }
 }
 
-.home-hero {
-  background-image: linear-gradient(
-    112deg,
-    var(--home-hero-start),
-    var(--home-hero-end)
-  );
+.display-heading {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.site-footer {
+  background: #1b2a23;
   color: #ffffff;
 }
 
-.home-hero-highlight {
-  color: var(--home-hero-highlight);
+.site-footer a:hover {
+  color: #c7ddcd;
+}
+
+.site-header a.bg-accent:hover,
+.home-cta a.bg-accent:hover {
+  color: var(--accent-contrast);
+}
+
+.home-section {
+  margin-top: 5.5rem;
+}
+
+.home-hero-overlay {
+  background:
+    linear-gradient(
+      90deg,
+      rgb(8 18 13 / 86%) 0%,
+      rgb(8 18 13 / 66%) 48%,
+      rgb(8 18 13 / 24%) 100%
+    ),
+    linear-gradient(0deg, rgb(8 18 13 / 32%) 0%, transparent 48%);
+}
+
+@media (max-width: 639px) {
+  .home-hero-overlay {
+    background: linear-gradient(
+      180deg,
+      rgb(8 18 13 / 24%) 0%,
+      rgb(8 18 13 / 56%) 36%,
+      rgb(8 18 13 / 86%) 100%
+    );
+  }
+}
+
+@media (max-width: 639px) {
+  .home-section {
+    margin-top: 3.75rem;
+  }
 }
 
 * {
@@ -114,7 +159,7 @@ body {
   overflow-wrap: anywhere;
   background: var(--bg);
   color: var(--text-primary);
-  font-family: var(--font-system);
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.6;
 }
@@ -124,14 +169,34 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-a {
-  color: inherit;
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.2em;
+@layer base {
+  a {
+    color: inherit;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--accent);
+  }
 }
 
-a:hover {
-  color: var(--accent);
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a,
+summary {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
 
 :focus-visible {
