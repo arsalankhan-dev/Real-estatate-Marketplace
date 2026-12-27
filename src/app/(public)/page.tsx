@@ -413,10 +413,10 @@ export default async function HomePage() {
     >
       <section
         aria-labelledby="home-title"
-        className="home-hero relative isolate min-h-[44rem] overflow-hidden rounded-3xl bg-[#111c17] sm:min-h-[40rem] lg:min-h-[36rem]"
+        className="home-hero relative isolate min-h-[44rem] bg-[#111c17] sm:min-h-[40rem] lg:min-h-[36rem]"
         data-home-section="hero-search"
       >
-        <figure className="absolute inset-0 z-0 m-0">
+        <figure className="absolute inset-y-0 left-1/2 z-0 m-0 w-screen -translate-x-1/2">
           <Image
             alt="Contemporary home set among mature trees at dusk"
             className="object-cover object-center"
