@@ -171,16 +171,33 @@ function HomeSearch() {
 }
 
 export default async function HomePage() {
-  const db = await getApplicationDatabase();
-  const [showcase, locations, projects, agents, agencies, articles] =
-    await Promise.all([
-      getPublicHomepageShowcase(db),
-      listLocationsWithCounts(db, 6),
-      listProjects(db, 3),
-      listAgents(db, 4),
-      listAgencies(db, 3),
-      listArticles(db, 3),
-    ]);
+  let dbError = false;
+  let showcase: Awaited<ReturnType<typeof getPublicHomepageShowcase>> = {
+    featuredSale: [],
+    rentals: [],
+    categoryCounts: {},
+  };
+  let locations: Awaited<ReturnType<typeof listLocationsWithCounts>> = [];
+  let projects: Awaited<ReturnType<typeof listProjects>> = [];
+  let agents: Awaited<ReturnType<typeof listAgents>> = [];
+  let agencies: Awaited<ReturnType<typeof listAgencies>> = [];
+  let articles: Awaited<ReturnType<typeof listArticles>> = [];
+
+  try {
+    const db = await getApplicationDatabase();
+    [showcase, locations, projects, agents, agencies, articles] =
+      await Promise.all([
+        getPublicHomepageShowcase(db),
+        listLocationsWithCounts(db, 6),
+        listProjects(db, 3),
+        listAgents(db, 4),
+        listAgencies(db, 3),
+        listArticles(db, 3),
+      ]);
+  } catch (error) {
+    dbError = true;
+    console.error("HomePage database error:", error);
+  }
 
   return (
     <main
@@ -288,6 +305,16 @@ export default async function HomePage() {
         <div className="mt-4">
           <CatalogueNotice />
         </div>
+        {dbError ? (
+          <div className="mt-5 rounded-2xl border border-danger bg-surface p-6" role="alert">
+            <h3 className="font-serif text-xl font-medium text-danger">
+              Database connection or migration required
+            </h3>
+            <p className="mt-2 text-sm text-secondary">
+              Ensure <code>TURSO_DATABASE_URL</code> and <code>TURSO_AUTH_TOKEN</code> are configured and run <code>npm run db:migrate:turso</code> against your remote database.
+            </p>
+          </div>
+        ) : null}
         <ul className="mt-5 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {showcase.featuredSale.map((property) => (
             <li key={property.publicId}>
