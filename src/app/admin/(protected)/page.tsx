@@ -4,7 +4,7 @@ import { logoutAdminAction } from "@/app/admin/actions";
 import { restorePropertyAction } from "@/app/admin/property-actions";
 import { StatePanel } from "@/components/state-panel";
 import { getApplicationDatabase } from "@/lib/db/application-database";
-import { properties } from "@/lib/db/schema";
+import { localContentEntries, properties } from "@/lib/db/schema";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 
 const notices: Record<string, string> = {
@@ -63,6 +63,14 @@ export default async function AdminHomePage({
     .where(isNull(properties.deletedAt));
   const draftCount = allActive.filter((item) => item.publicationState === "draft").length;
   const publishedCount = allActive.filter((item) => item.publicationState === "published").length;
+  const contentEntries = await database
+    .select({
+      publicationState: localContentEntries.publicationState,
+    })
+    .from(localContentEntries);
+  const publishedContentCount = contentEntries.filter(
+    (item) => item.publicationState === "published",
+  ).length;
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -102,6 +110,44 @@ export default async function AdminHomePage({
         <AdminMetric label="Active properties" value={allActive.length} />
         <AdminMetric label="Drafts" value={draftCount} />
         <AdminMetric label="Published" value={publishedCount} />
+      </section>
+
+      <section
+        aria-label="Content workspace"
+        className="mt-4 grid gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+      >
+        <div>
+          <p className="eyebrow">Directory & editorial management</p>
+          <p className="mt-2 text-lg font-semibold text-foreground">
+            {publishedContentCount} published directory & editorial entries
+          </p>
+          <p className="mt-1 text-sm text-secondary">
+            Manage agents, agencies, projects, locations, and articles.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[
+              { family: "agent", label: "Agents" },
+              { family: "agency", label: "Agencies" },
+              { family: "project", label: "Projects" },
+              { family: "editorial", label: "Articles" },
+              { family: "location", label: "Locations" },
+            ].map((item) => (
+              <Link
+                className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground no-underline hover:border-accent hover:text-accent"
+                href={`/admin/content?family=${item.family}`}
+                key={item.family}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+        <Link
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 font-semibold text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
+          href="/admin/content"
+        >
+          Open content workspace
+        </Link>
       </section>
 
       <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">

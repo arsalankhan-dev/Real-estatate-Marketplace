@@ -24,6 +24,44 @@ async function requirePropertyWrite(): Promise<void> {
   }
 }
 
+function optionalStr(val: FormDataEntryValue | null, maxLen: number): string | null {
+  if (typeof val !== "string") return null;
+  const t = val.trim();
+  return t.length > 0 ? t.slice(0, maxLen) : null;
+}
+
+function optionalInt(val: FormDataEntryValue | null, max: number): number | null {
+  if (typeof val !== "string") return null;
+  const t = val.trim();
+  if (!/^\d+$/u.test(t)) return null;
+  const n = Number(t);
+  return Number.isSafeInteger(n) && n >= 0 && n <= max ? n : null;
+}
+
+function readExtraPropertyFields(formData: FormData) {
+  const areaSize = optionalStr(formData.get("areaSize"), 40);
+  const areaUnit = optionalStr(formData.get("areaUnit"), 40);
+  const numSize = areaSize ? Number(areaSize.replace(/,/g, "")) : NaN;
+  let areaSqFt: number | null = null;
+  if (Number.isFinite(numSize) && numSize > 0) {
+    if (areaUnit === "Marla") areaSqFt = Math.round(numSize * 272.25);
+    else if (areaUnit === "Kanal") areaSqFt = Math.round(numSize * 5445);
+    else if (areaUnit === "Sq Yd") areaSqFt = Math.round(numSize * 9);
+    else if (areaUnit === "Sq Ft") areaSqFt = Math.round(numSize);
+  }
+  return {
+    category: optionalStr(formData.get("category"), 80),
+    areaKey: optionalStr(formData.get("areaKey"), 120),
+    demoAddress: optionalStr(formData.get("demoAddress"), 240),
+    pricePkr: optionalInt(formData.get("pricePkr"), 10_000_000_000),
+    areaSize,
+    areaUnit,
+    areaSqFt,
+    bedrooms: optionalInt(formData.get("bedrooms"), 30),
+    bathrooms: optionalInt(formData.get("bathrooms"), 30),
+  };
+}
+
 function readPropertyInput(formData: FormData) {
   return validateAdminPropertyInput({
     title: formData.get("title"),
@@ -48,6 +86,7 @@ export async function createPropertyDraftAction(formData: FormData): Promise<nev
     );
   }
 
+  const extra = readExtraPropertyFields(formData);
   const database = await getApplicationDatabase();
   const now = new Date().toISOString();
   let publicId = "";
@@ -56,6 +95,7 @@ export async function createPropertyDraftAction(formData: FormData): Promise<nev
     await transaction.insert(properties).values({
       publicId,
       ...input.data,
+      ...extra,
       approvalState: "pending",
       publicAuthorized: 0,
       publicationState: "draft",
@@ -108,11 +148,12 @@ export async function updatePropertyAction(
     redirect(`${propertyPath(publicId)}?error=incomplete&field=cityKey`);
   }
 
+  const extra = readExtraPropertyFields(formData);
   const now = new Date().toISOString();
   await database.transaction(async (transaction) => {
     await transaction
       .update(properties)
-      .set({ ...input.data, updatedAt: now })
+      .set({ ...input.data, ...extra, updatedAt: now })
       .where(eq(properties.propertyPk, propertyPk));
     await transaction.insert(adminAuditEvents).values({
       actorId: "local-admin",

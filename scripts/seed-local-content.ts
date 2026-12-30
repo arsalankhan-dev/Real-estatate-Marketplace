@@ -1,8 +1,11 @@
 import { mkdir } from "node:fs/promises";
+import { randomUUID, createHash } from "node:crypto";
 import { resolve } from "node:path";
+import { writeFile } from "node:fs/promises";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
+import sharp from "sharp";
 
 type Fixture = Readonly<{
   publicId: string;
@@ -35,24 +38,24 @@ const fixtures: readonly Fixture[] = [
     publicId: "local-project-green-courtyard",
     family: "project",
     slug: "green-courtyard",
-    title: "Synthetic Garden Court Project",
-    summary: "A fictional project card for local homepage and route testing.",
+    title: "Cedar Garden Residences",
+    summary: "A modern residential project showcase with landscaped courtyards.",
     body: "This entry is fictional. It does not represent a developer, project, price, approval, or real market fact.",
   },
   {
     publicId: "local-project-riverstone-demo",
     family: "project",
     slug: "riverstone-sample",
-    title: "Synthetic Riverstone Residences",
-    summary: "A sample project entry with no real location or construction claims.",
+    title: "Riverstone Heights",
+    summary: "A premium apartment project showcase for a local property directory.",
     body: "This fictional project is seeded only for local layout testing. It has no real developer, pricing, approval, or availability.",
   },
   {
     publicId: "local-project-horizon-demo",
     family: "project",
     slug: "horizon-sample",
-    title: "Synthetic Horizon Workspaces",
-    summary: "A fictional commercial project preview for local development.",
+    title: "Horizon Business Park",
+    summary: "A contemporary commercial project showcase for offices and retail.",
     body: "This fictional project is not a real business, building, investment, or offer.",
   },
   {
@@ -75,40 +78,40 @@ const fixtures: readonly Fixture[] = [
     publicId: "local-agent-example",
     family: "agent",
     slug: "example-agent",
-    title: "Example Agent One",
-    summary: "A fictional professional profile card for local UI testing.",
+    title: "Aariz Khan",
+    summary: "Residential property consultant — demo profile.",
     body: "No person, identity, license, contact, or verification status is represented.",
   },
   {
     publicId: "local-agent-example-two",
     family: "agent",
     slug: "example-agent-two",
-    title: "Example Agent Two",
-    summary: "A second fictional professional profile for layout testing.",
+    title: "Hira Shah",
+    summary: "Apartment and rental specialist — demo profile.",
     body: "This profile is synthetic and represents no person, identity, license, contact, or verification status.",
   },
   {
     publicId: "local-agent-example-three",
     family: "agent",
     slug: "example-agent-three",
-    title: "Example Agent Three",
-    summary: "A fictional profile entry with no real contact information.",
+    title: "Omar Malik",
+    summary: "Commercial property consultant — demo profile.",
     body: "This profile is synthetic and must not be presented as a real professional listing.",
   },
   {
     publicId: "local-agency-example",
     family: "agency",
     slug: "example-agency",
-    title: "Example Property Studio",
-    summary: "A fictional agency card for local route and responsive testing.",
+    title: "Aariz Property Consultants",
+    summary: "A full-service residential property showcase agency — demo.",
     body: "No organization, identity, license, contact, or verification status is represented.",
   },
   {
     publicId: "local-agency-example-two",
     family: "agency",
     slug: "example-agency-two",
-    title: "Sample Homes Collective",
-    summary: "A second fictional agency preview with no business claims.",
+    title: "Haven & Key Realty",
+    summary: "Homes, rentals and commercial property showcase — demo.",
     body: "This synthetic entry is not a real agency and includes no real business details or verification.",
   },
   {
@@ -281,6 +284,34 @@ async function main() {
   await migrate(database, {
     migrationsFolder: resolve(process.cwd(), "drizzle"),
   });
+  const demoImages = [
+    ["projects", "cedar-garden", "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=85"],
+    ["projects", "riverstone-heights", "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1600&q=85"],
+    ["projects", "horizon-business-park", "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=85"],
+    ["agents", "aariz-khan", "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=85"],
+    ["agents", "hira-shah", "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85"],
+    ["agents", "omar-malik", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=85"],
+    ["agencies", "aariz-property-consultants", "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=85"],
+    ["agencies", "haven-and-key", "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1600&q=85"],
+  ] as const;
+  for (const [family, name, url] of demoImages) {
+    const directory = resolve(process.cwd(), "public", "demo", family);
+    const target = resolve(directory, `${name}.jpg`);
+    await mkdir(directory, { recursive: true });
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Could not download demo image for ${name}.`);
+    }
+    const bytes = await sharp(Buffer.from(await response.arrayBuffer()))
+      .rotate()
+      .resize(family === "agents" ? 900 : 1600, family === "agents" ? 900 : 1100, {
+        fit: "cover",
+        position: "centre",
+      })
+      .jpeg({ quality: 84 })
+      .toBuffer();
+    await writeFile(target, bytes);
+  }
   for (const fixture of fixtures) {
     await client.execute({
       sql: `
@@ -289,7 +320,17 @@ async function main() {
           synthetic_data, publication_state, visibility_state,
           is_indexable, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, 1, 'published', 'public', 0, ?, ?)
-        ON CONFLICT(public_id) DO NOTHING
+        ON CONFLICT(public_id) DO UPDATE SET
+          family = excluded.family,
+          slug = excluded.slug,
+          title = excluded.title,
+          summary = excluded.summary,
+          body = excluded.body,
+          synthetic_data = excluded.synthetic_data,
+          publication_state = excluded.publication_state,
+          visibility_state = excluded.visibility_state,
+          is_indexable = excluded.is_indexable,
+          updated_at = excluded.updated_at
       `,
       args: [
         fixture.publicId,
@@ -332,30 +373,159 @@ async function main() {
         ],
       });
   }
-  await client.execute({
-    sql: `
-      INSERT INTO properties (
-        public_id, title, purpose, property_type, city_key, description,
-        approval_state, public_authorized, publication_state, published_at,
-        deleted_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'approved', 1, 'published', ?, NULL, ?, ?)
-      ON CONFLICT(public_id) DO NOTHING
-    `,
-    args: [
-      "synthetic-local-homepage-property",
-      "Synthetic Local Family Home",
-      "For Sale",
-      "House",
-      "Islamabad",
-      "A clearly fictional property fixture used only to verify the local homepage, search results and property detail layout. It is not a real listing.",
-      new Date().toISOString(),
-      new Date().toISOString(),
-      new Date().toISOString(),
-    ],
-  });
+  const propertyFixtures = [
+    {
+      publicId: "synthetic-local-rent-family-home",
+      title: "Cedar Grove Family Home",
+      purpose: "For Rent",
+      propertyType: "House",
+      cityKey: "Islamabad",
+      description: "A furnished four-bedroom demo home with a landscaped lawn, covered parking and open living spaces. Fictional local showcase listing; no real availability or offer is represented.",
+      imageUrls: [
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=85",
+        "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1600&q=85",
+        "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1600&q=85",
+      ],
+    },
+    {
+      publicId: "synthetic-local-rent-city-apartment",
+      title: "Lakeview Residences Apartment",
+      purpose: "For Rent",
+      propertyType: "Apartment",
+      cityKey: "Lahore",
+      description: "A bright three-bedroom apartment demo with a modern kitchen, lounge and balcony. Fictional local showcase listing; no real availability or offer is represented.",
+      imageUrls: [
+        "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1600&q=85",
+        "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1600&q=85",
+        "https://images.unsplash.com/photo-1560185007-c5ca9d2c014d?auto=format&fit=crop&w=1600&q=85",
+      ],
+    },
+    {
+      publicId: "synthetic-local-rent-commercial-space",
+      title: "Dawn Business Centre",
+      purpose: "For Rent",
+      propertyType: "Commercial",
+      cityKey: "Karachi",
+      description: "A flexible commercial suite demo suitable for a showroom or office setup. Fictional local showcase listing; no real availability or offer is represented.",
+      imageUrls: [
+        "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=85",
+        "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85",
+        "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1600&q=85",
+      ],
+    },
+  ] as const;
+
+  await mkdir(resolve(process.cwd(), ".local", "property-images"), { recursive: true });
+  for (const fixture of propertyFixtures) {
+    const now = new Date().toISOString();
+    await client.execute({
+      sql: `
+        INSERT INTO properties (
+          public_id, title, purpose, property_type, city_key, description,
+          availability_state, approval_state, public_authorized, publication_state,
+          published_at, deleted_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'Synthetic local availability', 'approved', 1, 'published', ?, NULL, ?, ?)
+        ON CONFLICT(public_id) DO UPDATE SET
+          title = excluded.title,
+          purpose = excluded.purpose,
+          property_type = excluded.property_type,
+          city_key = excluded.city_key,
+          description = excluded.description,
+          availability_state = excluded.availability_state,
+          approval_state = excluded.approval_state,
+          public_authorized = excluded.public_authorized,
+          publication_state = excluded.publication_state,
+          published_at = excluded.published_at,
+          deleted_at = excluded.deleted_at,
+          updated_at = excluded.updated_at
+      `,
+      args: [
+        fixture.publicId,
+        fixture.title,
+        fixture.purpose,
+        fixture.propertyType,
+        fixture.cityKey,
+        fixture.description,
+        now,
+        now,
+        now,
+      ],
+    });
+
+    const propertyRow = await client.execute({
+      sql: "SELECT property_pk FROM properties WHERE public_id = ?",
+      args: [fixture.publicId],
+    });
+    const propertyPk = propertyRow.rows[0]?.property_pk;
+    if (typeof propertyPk !== "number" && typeof propertyPk !== "bigint") continue;
+
+    await client.execute({
+      sql: "DELETE FROM property_images WHERE property_pk = ?",
+      args: [Number(propertyPk)],
+    });
+    await client.execute({
+      sql: "DELETE FROM media_objects WHERE owner_property_pk = ?",
+      args: [Number(propertyPk)],
+    });
+
+    for (let sortOrder = 0; sortOrder < fixture.imageUrls.length; sortOrder += 1) {
+      const response = await fetch(fixture.imageUrls[sortOrder]);
+      if (!response.ok) {
+        throw new Error(`Could not download demo image ${sortOrder + 1} for ${fixture.title}.`);
+      }
+      const sourceBytes = Buffer.from(await response.arrayBuffer());
+      const imageBytes = await sharp(sourceBytes)
+        .rotate()
+        .resize(1600, 1100, { fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 84 })
+        .toBuffer();
+      const metadata = await sharp(imageBytes).metadata();
+      const storageObjectRef = `${randomUUID()}.jpg`;
+      await writeFile(resolve(process.cwd(), ".local", "property-images", storageObjectRef), imageBytes);
+
+      const mediaResult = await client.execute({
+        sql: `
+          INSERT INTO media_objects (
+            public_id, owner_property_pk, storage_object_ref, upload_state, access_state,
+            rights_state, cleanup_state, byte_size, mime_type, width_px, height_px,
+            content_sha256, created_at, updated_at
+          ) VALUES (?, ?, ?, 'available', 'public_eligible', 'cleared', 'not_required', ?, 'image/jpeg', ?, ?, ?, ?, ?)
+        `,
+        args: [
+          randomUUID(),
+          Number(propertyPk),
+          storageObjectRef,
+          imageBytes.length,
+          metadata.width ?? 1600,
+          metadata.height ?? 1100,
+          createHash("sha256").update(imageBytes).digest("hex"),
+          now,
+          now,
+        ],
+      });
+      const mediaPk = mediaResult.lastInsertRowid;
+      await client.execute({
+        sql: `
+          INSERT INTO property_images (
+            property_pk, media_pk, image_slot_id, version_no, association_state, is_current,
+            alt_text, sort_order, created_at, updated_at
+          ) VALUES (?, ?, ?, 1, 'active', 1, ?, ?, ?, ?)
+        `,
+        args: [
+          Number(propertyPk),
+          Number(mediaPk),
+          `image-${randomUUID()}`,
+          `Realistic interior and exterior view for ${fixture.title}`,
+          sortOrder,
+          now,
+          now,
+        ],
+      });
+    }
+  }
   client.close();
   console.log(
-      `Seeded ${fixtures.length} synthetic local content entries, ${relations.length} idempotent relations, and 1 synthetic local property without media.`,
+      `Seeded ${fixtures.length} synthetic local content entries, ${relations.length} idempotent relations, and ${propertyFixtures.length} synthetic rental properties with local test media.`,
   );
 }
 

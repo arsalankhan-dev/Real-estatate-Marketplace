@@ -3,7 +3,16 @@ export type Property = Readonly<{
   title: string | null;
   purpose: string | null;
   propertyType: string | null;
+  category?: string | null;
   cityKey: string | null;
+  areaKey?: string | null;
+  demoAddress?: string | null;
+  pricePkr?: number | null;
+  areaSize?: string | null;
+  areaUnit?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  isDemo?: number;
   description: string | null;
   availabilityState: string | null;
   publicationState: string;

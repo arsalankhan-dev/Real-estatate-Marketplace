@@ -95,6 +95,65 @@ export async function getSyntheticImageFixture(
   };
 }
 
+export async function inspectPropertyImage(
+  bytes: Uint8Array,
+  options: Readonly<{ rightsConfirmed: boolean }>,
+): Promise<SanitizedSyntheticImage | null> {
+  if (!options.rightsConfirmed) {
+    return null;
+  }
+  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) {
+    return null;
+  }
+
+  try {
+    const source = sharp(Buffer.from(bytes), {
+      failOn: "error",
+      limitInputPixels: 16_000_000,
+    });
+    const metadata = await source.metadata();
+    const format =
+      metadata.format === "jpeg"
+        ? imageFormats[0]!
+        : metadata.format === "png"
+          ? imageFormats[1]!
+          : metadata.format === "webp"
+            ? imageFormats[2]!
+            : null;
+    if (!format || metadata.width === undefined || metadata.height === undefined) {
+      return null;
+    }
+
+    const decoded = source.rotate().resize(MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION, {
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+    const processed =
+      format.extension === "jpg"
+        ? await decoded.jpeg({ quality: 82 }).toBuffer({ resolveWithObject: true })
+        : format.extension === "webp"
+          ? await decoded.webp({ quality: 82 }).toBuffer({ resolveWithObject: true })
+          : await decoded.png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
+
+    if (
+      processed.info.width < 1 ||
+      processed.info.height < 1 ||
+      processed.data.length > MAX_IMAGE_BYTES
+    ) {
+      return null;
+    }
+
+    return {
+      ...format,
+      bytes: processed.data,
+      widthPx: processed.info.width,
+      heightPx: processed.info.height,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function inspectSyntheticImage(
   bytes: Uint8Array,
 ): Promise<SanitizedSyntheticImage | null> {

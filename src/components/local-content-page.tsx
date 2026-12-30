@@ -71,6 +71,39 @@ function genericEntryHref(item: LocalContentEntrySummary): string {
   return "/about";
 }
 
+const DEMO_IMAGES: Readonly<Record<string, string>> = {
+  "local-project-green-courtyard": "/demo/projects/cedar-garden.jpg",
+  "local-project-riverstone-demo": "/demo/projects/riverstone-heights.jpg",
+  "local-project-horizon-demo": "/demo/projects/horizon-business-park.jpg",
+  "local-agent-example": "/demo/agents/aariz-khan.jpg",
+  "local-agent-example-two": "/demo/agents/hira-shah.jpg",
+  "local-agent-example-three": "/demo/agents/omar-malik.jpg",
+  "local-agency-example": "/demo/agencies/aariz-property-consultants.jpg",
+  "local-agency-example-two": "/demo/agencies/haven-and-key.jpg",
+};
+
+function DemoImage({
+  publicId,
+  title,
+  detail = false,
+}: Readonly<{ publicId: string; title: string; detail?: boolean }>) {
+  const src = DEMO_IMAGES[publicId];
+  if (!src) return null;
+  return (
+    <div className={detail ? "mt-6" : "mt-4"}>
+      {/* A local demonstration image: not a claim about a real person or property. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt={`Demo presentation image for ${title}`}
+        className={detail
+          ? "aspect-[16/9] w-full rounded-2xl object-cover"
+          : "aspect-[4/3] w-full rounded-xl object-cover"}
+        src={src}
+      />
+    </div>
+  );
+}
+
 export function LocalContentCollection({
   title,
   description,
@@ -117,6 +150,7 @@ export function LocalContentCollection({
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">
                   {item.family}
                 </p>
+                <DemoImage publicId={item.publicId} title={item.title} />
                 <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">
                   {item.title}
                 </h2>
@@ -172,6 +206,7 @@ export function LocalContentDetail({
       <div className="mt-6">
         <LocalContentNotice />
       </div>
+      <DemoImage detail publicId={entry.publicId} title={entry.title} />
       <article className="mt-7 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
         <p className="whitespace-pre-line leading-7 text-secondary">{entry.body}</p>
       </article>

@@ -8,7 +8,7 @@ import {
 } from "@/lib/db/public-property-repository";
 
 export const PROVISIONAL_PUBLIC_SEARCH_CONTRACT = {
-  pageSize: 20,
+  pageSize: 18,
   maxPage: 1000,
   order: "publicId ASC",
 } as const;
@@ -17,11 +17,26 @@ export type PublicSearchParams = Readonly<
   Record<string, string | string[] | undefined>
 >;
 
+export type PublicPropertySort =
+  | "default"
+  | "price_asc"
+  | "price_desc"
+  | "area_desc"
+  | "newest";
+
 export type PublicPropertySearch = Readonly<{
   page: number;
   city: string | null;
+  area: string | null;
   purpose: string | null;
   propertyType: string | null;
+  category: string | null;
+  minPrice: number | null;
+  maxPrice: number | null;
+  bedrooms: number | null;
+  minAreaSqFt: number | null;
+  maxAreaSqFt: number | null;
+  sort: PublicPropertySort;
 }>;
 
 export type PublicPropertyImage = Readonly<{
@@ -31,18 +46,46 @@ export type PublicPropertyImage = Readonly<{
   isSynthetic: boolean;
 }>;
 
+export type RelatedDirectoryLink = Readonly<{
+  publicId: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  demoPhone?: string | null;
+  demoEmail?: string | null;
+}>;
+
 export type PublicPropertyCard = Readonly<{
   publicId: string;
   title: string | null;
   purpose: string | null;
   propertyType: string | null;
+  category: string | null;
   cityKey: string | null;
+  areaKey: string | null;
+  pricePkr: number | null;
+  areaSize: string | null;
+  areaUnit: string | null;
+  areaSqFt: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  isDemo: boolean;
   isSynthetic: boolean;
   images: readonly PublicPropertyImage[];
 }>;
 
 export type PublicPropertyDetail = PublicPropertyCard &
-  Readonly<{ description: string | null }>;
+  Readonly<{
+    description: string | null;
+    demoAddress: string | null;
+    availabilityState: string | null;
+    features: readonly string[];
+    agent: RelatedDirectoryLink | null;
+    agency: RelatedDirectoryLink | null;
+    project: RelatedDirectoryLink | null;
+    location: RelatedDirectoryLink | null;
+  }>;
 
 export type PublicSearchPage = Readonly<{
   items: readonly PublicPropertyCard[];
@@ -52,8 +95,11 @@ export type PublicSearchPage = Readonly<{
   totalPages: number;
   filters: Readonly<{
     cities: readonly string[];
+    areas: readonly string[];
     purposes: readonly string[];
     propertyTypes: readonly string[];
+    categories: readonly string[];
+    bedrooms: readonly number[];
   }>;
 }>;
 
@@ -63,8 +109,10 @@ export type PublicPropertySearchParseResult =
 
 const FILTER_LIMITS = {
   city: 120,
+  area: 120,
   purpose: 80,
   propertyType: 80,
+  category: 80,
 } as const;
 
 function invalid(reason: string): PublicPropertySearchParseResult {
@@ -78,8 +126,8 @@ function parseFilter(
   if (value === undefined) return { success: true, value: null };
   if (Array.isArray(value)) return { success: false };
   const normalized = value.trim();
+  if (normalized === "") return { success: true, value: null };
   if (
-    normalized.length === 0 ||
     Array.from(normalized).length > FILTER_LIMITS[name] ||
     /[\u0000-\u001f\u007f]/u.test(normalized)
   ) {
@@ -88,6 +136,30 @@ function parseFilter(
   return { success: true, value: normalized };
 }
 
+function parseNonNegativeInt(
+  value: string | string[] | undefined,
+  max: number,
+): Readonly<{ success: true; value: number | null }> | Readonly<{ success: false }> {
+  if (value === undefined) return { success: true, value: null };
+  if (Array.isArray(value)) return { success: false };
+  const trimmed = value.trim();
+  if (trimmed === "") return { success: true, value: null };
+  if (!/^\d+$/u.test(trimmed)) return { success: false };
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > max) {
+    return { success: false };
+  }
+  return { success: true, value: parsed };
+}
+
+const VALID_SORTS = new Set<PublicPropertySort>([
+  "default",
+  "price_asc",
+  "price_desc",
+  "area_desc",
+  "newest",
+]);
+
 export function parsePublicPropertySearchParams(
   raw: PublicSearchParams,
 ): PublicPropertySearchParseResult {
@@ -95,14 +167,27 @@ export function parsePublicPropertySearchParams(
     return invalid("Search parameters must be an object.");
   }
 
-  const allowed = new Set(["page", "city", "purpose", "propertyType"]);
+  const allowed = new Set([
+    "page",
+    "city",
+    "area",
+    "purpose",
+    "propertyType",
+    "category",
+    "minPrice",
+    "maxPrice",
+    "bedrooms",
+    "minAreaSqFt",
+    "maxAreaSqFt",
+    "sort",
+  ]);
   for (const key of Object.keys(raw)) {
     if (!allowed.has(key)) return invalid(`Unknown search parameter: ${key}.`);
   }
 
   const pageInput = raw.page;
   let page = 1;
-  if (pageInput !== undefined) {
+  if (pageInput !== undefined && pageInput !== "") {
     if (
       typeof pageInput !== "string" ||
       !/^[1-9]\d*$/u.test(pageInput) ||
@@ -115,12 +200,33 @@ export function parsePublicPropertySearchParams(
   }
 
   const city = parseFilter(raw.city, "city");
-  if (!city.success) return invalid("City must be a single non-empty value of at most 120 characters.");
+  if (!city.success) return invalid("City must be at most 120 characters.");
+  const area = parseFilter(raw.area, "area");
+  if (!area.success) return invalid("Area must be at most 120 characters.");
   const purpose = parseFilter(raw.purpose, "purpose");
-  if (!purpose.success) return invalid("Purpose must be a single non-empty value of at most 80 characters.");
+  if (!purpose.success) return invalid("Purpose must be at most 80 characters.");
   const propertyType = parseFilter(raw.propertyType, "propertyType");
-  if (!propertyType.success) {
-    return invalid("Property type must be a single non-empty value of at most 80 characters.");
+  if (!propertyType.success) return invalid("Property type must be at most 80 characters.");
+  const category = parseFilter(raw.category, "category");
+  if (!category.success) return invalid("Category must be at most 80 characters.");
+
+  const minPrice = parseNonNegativeInt(raw.minPrice, 10_000_000_000);
+  if (!minPrice.success) return invalid("Minimum price must be a non-negative integer.");
+  const maxPrice = parseNonNegativeInt(raw.maxPrice, 10_000_000_000);
+  if (!maxPrice.success) return invalid("Maximum price must be a non-negative integer.");
+  const bedrooms = parseNonNegativeInt(raw.bedrooms, 20);
+  if (!bedrooms.success) return invalid("Bedrooms must be an integer from 0 to 20.");
+  const minAreaSqFt = parseNonNegativeInt(raw.minAreaSqFt, 10_000_000);
+  if (!minAreaSqFt.success) return invalid("Minimum area must be a non-negative integer.");
+  const maxAreaSqFt = parseNonNegativeInt(raw.maxAreaSqFt, 10_000_000);
+  if (!maxAreaSqFt.success) return invalid("Maximum area must be a non-negative integer.");
+
+  let sort: PublicPropertySort = "default";
+  if (raw.sort !== undefined && raw.sort !== "") {
+    if (typeof raw.sort !== "string" || !VALID_SORTS.has(raw.sort as PublicPropertySort)) {
+      return invalid("Sort option is invalid.");
+    }
+    sort = raw.sort as PublicPropertySort;
   }
 
   return {
@@ -128,8 +234,16 @@ export function parsePublicPropertySearchParams(
     data: {
       page,
       city: city.value,
+      area: area.value,
       purpose: purpose.value,
       propertyType: propertyType.value,
+      category: category.value,
+      minPrice: minPrice.value,
+      maxPrice: maxPrice.value,
+      bedrooms: bedrooms.value,
+      minAreaSqFt: minAreaSqFt.value,
+      maxAreaSqFt: maxAreaSqFt.value,
+      sort,
     },
   };
 }

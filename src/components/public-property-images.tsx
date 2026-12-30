@@ -12,7 +12,7 @@ export function PropertyImages({
   altFallback,
   mode,
 }: PropertyImagesProps) {
-  const eligibleImages = images.filter((image) => !image.isSynthetic);
+  const eligibleImages = images;
 
   if (eligibleImages.length === 0) {
     return (
@@ -28,32 +28,34 @@ export function PropertyImages({
     );
   }
 
+  const displayImages = mode === "card" ? eligibleImages.slice(0, 1) : eligibleImages;
+
   return (
     <div
       className={
         mode === "gallery"
           ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
-          : "grid grid-cols-1"
+          : "relative grid grid-cols-1"
       }
     >
-      {eligibleImages.map((image, index) => {
+      {displayImages.map((image, index) => {
         const alt = image.altText.trim() || altFallback;
         const isFeatured = mode === "gallery" && index === 0;
 
         return (
           <div
-            className={`relative overflow-hidden rounded-xl bg-surface-subtle ${
+            className={`relative overflow-hidden bg-surface-subtle ${
               mode === "gallery"
                 ? isFeatured
-                  ? "aspect-[16/10] sm:col-span-2"
-                  : "aspect-[4/3]"
+                  ? "aspect-[16/10] rounded-xl sm:col-span-2"
+                  : "aspect-[4/3] rounded-xl"
                 : "aspect-[4/3]"
             }`}
             key={image.publicId}
           >
             <Image
               alt={alt}
-              className="object-cover"
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               fill
               priority={isFeatured}
               sizes={
@@ -65,6 +67,11 @@ export function PropertyImages({
               }
               src={image.url}
             />
+            {mode === "card" && eligibleImages.length > 1 ? (
+              <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/65 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                {eligibleImages.length} photos
+              </span>
+            ) : null}
           </div>
         );
       })}

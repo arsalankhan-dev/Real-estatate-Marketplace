@@ -1,18 +1,40 @@
 import "server-only";
 
-import { and, asc, count, eq, inArray, isNull, notLike } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  notLike,
+  or,
+} from "drizzle-orm";
 import type {
   PublicPropertyCard,
   PublicPropertyDetail,
   PublicPropertyImage,
   PublicPropertySearch,
   PublicSearchPage,
+  RelatedDirectoryLink,
 } from "@/modules/properties/public-catalog";
 import { PROVISIONAL_PUBLIC_SEARCH_CONTRACT } from "@/modules/properties/public-catalog";
+import {
+  parseJsonRecord,
+  parseJsonStringArray,
+} from "@/modules/properties/formatting";
 import type { LocalDatabase } from "./client";
-import { mediaObjects, properties, propertyImages } from "./schema";
+import {
+  localContentEntries,
+  mediaObjects,
+  properties,
+  propertyImages,
+} from "./schema";
 
-const HOMEPAGE_PROPERTY_LIMIT = 6;
+const HOMEPAGE_PROPERTY_LIMIT = 12;
 
 function publicPropertyPredicate(search?: PublicPropertySearch) {
   const clauses = [
@@ -28,14 +50,37 @@ function publicPropertyPredicate(search?: PublicPropertySearch) {
   ) {
     clauses.push(notLike(properties.publicId, "synthetic-local-%"));
   }
-  if (search?.city !== undefined && search.city !== null) {
-    clauses.push(eq(properties.cityKey, search.city));
+  if (search?.city) {
+    clauses.push(
+      or(eq(properties.cityKey, search.city), eq(properties.areaKey, search.city))!,
+    );
   }
-  if (search?.purpose !== undefined && search.purpose !== null) {
+  if (search?.area) {
+    clauses.push(eq(properties.areaKey, search.area));
+  }
+  if (search?.purpose) {
     clauses.push(eq(properties.purpose, search.purpose));
   }
-  if (search?.propertyType !== undefined && search.propertyType !== null) {
+  if (search?.propertyType) {
     clauses.push(eq(properties.propertyType, search.propertyType));
+  }
+  if (search?.category) {
+    clauses.push(eq(properties.category, search.category));
+  }
+  if (search?.minPrice !== null && search?.minPrice !== undefined) {
+    clauses.push(gte(properties.pricePkr, search.minPrice));
+  }
+  if (search?.maxPrice !== null && search?.maxPrice !== undefined) {
+    clauses.push(lte(properties.pricePkr, search.maxPrice));
+  }
+  if (search?.bedrooms !== null && search?.bedrooms !== undefined) {
+    clauses.push(gte(properties.bedrooms, search.bedrooms));
+  }
+  if (search?.minAreaSqFt !== null && search?.minAreaSqFt !== undefined) {
+    clauses.push(gte(properties.areaSqFt, search.minAreaSqFt));
+  }
+  if (search?.maxAreaSqFt !== null && search?.maxAreaSqFt !== undefined) {
+    clauses.push(lte(properties.areaSqFt, search.maxAreaSqFt));
   }
   return and(...clauses);
 }
@@ -90,17 +135,56 @@ async function loadImages(
   return imagesByProperty;
 }
 
-type SelectedProperty = Readonly<{
+const cardSelection = {
+  propertyPk: properties.propertyPk,
+  publicId: properties.publicId,
+  title: properties.title,
+  purpose: properties.purpose,
+  propertyType: properties.propertyType,
+  category: properties.category,
+  cityKey: properties.cityKey,
+  areaKey: properties.areaKey,
+  pricePkr: properties.pricePkr,
+  areaSize: properties.areaSize,
+  areaUnit: properties.areaUnit,
+  areaSqFt: properties.areaSqFt,
+  bedrooms: properties.bedrooms,
+  bathrooms: properties.bathrooms,
+  isDemo: properties.isDemo,
+};
+
+type SelectedProperty = {
   propertyPk: number;
   publicId: string;
   title: string | null;
   purpose: string | null;
   propertyType: string | null;
+  category: string | null;
   cityKey: string | null;
-}>;
+  areaKey: string | null;
+  pricePkr: number | null;
+  areaSize: string | null;
+  areaUnit: string | null;
+  areaSqFt: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  isDemo: number;
+};
 
-type SelectedDetail = SelectedProperty &
-  Readonly<{ description: string | null }>;
+type SelectedDetail = SelectedProperty & {
+  description: string | null;
+  demoAddress: string | null;
+  availabilityState: string | null;
+  featuresJson: string | null;
+  agentEntryPk: number | null;
+  agencyEntryPk: number | null;
+  projectEntryPk: number | null;
+  locationEntryPk: number | null;
+};
+
+function isSyntheticProperty(publicId: string): boolean {
+  return publicId.startsWith("synthetic-local-");
+}
 
 function toCards(
   rows: readonly SelectedProperty[],
@@ -111,28 +195,86 @@ function toCards(
     title: row.title,
     purpose: row.purpose,
     propertyType: row.propertyType,
+    category: row.category,
     cityKey: row.cityKey,
+    areaKey: row.areaKey,
+    pricePkr: row.pricePkr,
+    areaSize: row.areaSize,
+    areaUnit: row.areaUnit,
+    areaSqFt: row.areaSqFt,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    isDemo: row.isDemo === 1 || row.publicId.startsWith("demo-"),
     isSynthetic: isSyntheticProperty(row.publicId),
     images: imagesByProperty.get(row.propertyPk) ?? [],
   }));
 }
 
-function toDetails(
-  rows: readonly SelectedDetail[],
-  imagesByProperty: ReadonlyMap<number, readonly PublicPropertyImage[]>,
-): PublicPropertyDetail[] {
-  return rows.map((row) => ({
-    ...toCards([row], imagesByProperty)[0],
-    description: row.description,
-  }));
+async function loadDirectoryLinks(
+  database: LocalDatabase,
+  pks: number[],
+): Promise<Map<number, RelatedDirectoryLink>> {
+  const uniquePks = Array.from(new Set(pks));
+  const map = new Map<number, RelatedDirectoryLink>();
+  if (uniquePks.length === 0) return map;
+
+  const rows = await database
+    .select({
+      entryPk: localContentEntries.entryPk,
+      publicId: localContentEntries.publicId,
+      slug: localContentEntries.slug,
+      title: localContentEntries.title,
+      summary: localContentEntries.summary,
+      metadataJson: localContentEntries.metadataJson,
+    })
+    .from(localContentEntries)
+    .where(
+      and(
+        inArray(localContentEntries.entryPk, uniquePks),
+        eq(localContentEntries.publicationState, "published"),
+        eq(localContentEntries.visibilityState, "public"),
+      ),
+    );
+
+  for (const r of rows) {
+    const meta = parseJsonRecord(r.metadataJson);
+    const imageUrl =
+      typeof meta.portraitImage === "string"
+        ? meta.portraitImage
+        : typeof meta.coverImage === "string"
+          ? meta.coverImage
+          : null;
+    const subtitle =
+      typeof meta.designation === "string"
+        ? meta.designation
+        : typeof meta.city === "string"
+          ? meta.city
+          : r.summary;
+    map.set(r.entryPk, {
+      publicId: r.publicId,
+      slug: r.slug,
+      title: r.title,
+      subtitle,
+      imageUrl,
+      demoPhone: typeof meta.demoPhone === "string" ? meta.demoPhone : null,
+      demoEmail: typeof meta.demoEmail === "string" ? meta.demoEmail : null,
+    });
+  }
+  return map;
 }
 
 function facetValues(rows: readonly { value: string | null }[]): string[] {
-  return rows.flatMap((row) => (row.value === null ? [] : [row.value]));
+  return rows.flatMap((row) =>
+    row.value === null || row.value.trim() === "" ? [] : [row.value],
+  );
 }
 
-function isSyntheticProperty(publicId: string): boolean {
-  return publicId.startsWith("synthetic-local-");
+function sortOrderBy(sort: PublicPropertySearch["sort"]) {
+  if (sort === "price_asc") return [asc(properties.pricePkr), asc(properties.publicId)];
+  if (sort === "price_desc") return [desc(properties.pricePkr), asc(properties.publicId)];
+  if (sort === "area_desc") return [desc(properties.areaSqFt), asc(properties.publicId)];
+  if (sort === "newest") return [desc(properties.publishedAt), asc(properties.publicId)];
+  return [asc(properties.publicId)];
 }
 
 export async function searchPublicPropertyRows(
@@ -145,22 +287,18 @@ export async function searchPublicPropertyRows(
     countRows,
     propertyRows,
     cityRows,
+    areaRows,
     purposeRows,
     propertyTypeRows,
+    categoryRows,
+    bedroomRows,
   ] = await Promise.all([
     database.select({ total: count() }).from(properties).where(where),
     database
-      .select({
-        propertyPk: properties.propertyPk,
-        publicId: properties.publicId,
-        title: properties.title,
-        purpose: properties.purpose,
-        propertyType: properties.propertyType,
-        cityKey: properties.cityKey,
-      })
+      .select(cardSelection)
       .from(properties)
       .where(where)
-      .orderBy(asc(properties.publicId))
+      .orderBy(...sortOrderBy(search.sort))
       .limit(PROVISIONAL_PUBLIC_SEARCH_CONTRACT.pageSize)
       .offset((search.page - 1) * PROVISIONAL_PUBLIC_SEARCH_CONTRACT.pageSize),
     database
@@ -168,6 +306,11 @@ export async function searchPublicPropertyRows(
       .from(properties)
       .where(publicOnly)
       .orderBy(asc(properties.cityKey)),
+    database
+      .selectDistinct({ value: properties.areaKey })
+      .from(properties)
+      .where(publicOnly)
+      .orderBy(asc(properties.areaKey)),
     database
       .selectDistinct({ value: properties.purpose })
       .from(properties)
@@ -178,6 +321,16 @@ export async function searchPublicPropertyRows(
       .from(properties)
       .where(publicOnly)
       .orderBy(asc(properties.propertyType)),
+    database
+      .selectDistinct({ value: properties.category })
+      .from(properties)
+      .where(publicOnly)
+      .orderBy(asc(properties.category)),
+    database
+      .selectDistinct({ value: properties.bedrooms })
+      .from(properties)
+      .where(publicOnly)
+      .orderBy(asc(properties.bedrooms)),
   ]);
 
   const imagesByProperty = await loadImages(
@@ -193,8 +346,13 @@ export async function searchPublicPropertyRows(
     totalPages: Math.ceil(totalResults / PROVISIONAL_PUBLIC_SEARCH_CONTRACT.pageSize),
     filters: {
       cities: facetValues(cityRows),
+      areas: facetValues(areaRows),
       purposes: facetValues(purposeRows),
       propertyTypes: facetValues(propertyTypeRows),
+      categories: facetValues(categoryRows),
+      bedrooms: bedroomRows
+        .map((r) => r.value)
+        .filter((v): v is number => v !== null && v > 0),
     },
   };
 }
@@ -203,14 +361,7 @@ export async function getPublicHomepagePropertyRows(
   database: LocalDatabase,
 ): Promise<readonly PublicPropertyCard[]> {
   const propertyRows = await database
-    .select({
-      propertyPk: properties.propertyPk,
-      publicId: properties.publicId,
-      title: properties.title,
-      purpose: properties.purpose,
-      propertyType: properties.propertyType,
-      cityKey: properties.cityKey,
-    })
+    .select(cardSelection)
     .from(properties)
     .where(publicPropertyPredicate())
     .orderBy(asc(properties.publicId))
@@ -222,30 +373,114 @@ export async function getPublicHomepagePropertyRows(
   return toCards(propertyRows, imagesByProperty);
 }
 
+export async function getPublicHomepageShowcase(database: LocalDatabase): Promise<{
+  featuredSale: readonly PublicPropertyCard[];
+  rentals: readonly PublicPropertyCard[];
+  categoryCounts: Record<string, number>;
+}> {
+  const [saleRows, rentRows, typeCountRows] = await Promise.all([
+    database
+      .select(cardSelection)
+      .from(properties)
+      .where(and(publicPropertyPredicate(), eq(properties.purpose, "For Sale")))
+      .orderBy(asc(properties.publicId))
+      .limit(6),
+    database
+      .select(cardSelection)
+      .from(properties)
+      .where(and(publicPropertyPredicate(), eq(properties.purpose, "For Rent")))
+      .orderBy(asc(properties.publicId))
+      .limit(6),
+    database
+      .select({
+        propertyType: properties.propertyType,
+        total: count(),
+      })
+      .from(properties)
+      .where(publicPropertyPredicate())
+      .groupBy(properties.propertyType),
+  ]);
+
+  const allPks = [...saleRows, ...rentRows].map((r) => r.propertyPk);
+  const imagesByProperty = await loadImages(database, allPks);
+  const categoryCounts: Record<string, number> = {};
+  for (const row of typeCountRows) {
+    if (row.propertyType) {
+      categoryCounts[row.propertyType] = row.total;
+    }
+  }
+
+  return {
+    featuredSale: toCards(saleRows, imagesByProperty),
+    rentals: toCards(rentRows, imagesByProperty),
+    categoryCounts,
+  };
+}
+
 export async function getPublicPropertyDetailById(
   database: LocalDatabase,
   publicId: string,
 ): Promise<PublicPropertyDetail | null> {
   const rows = await database
     .select({
-      propertyPk: properties.propertyPk,
-      publicId: properties.publicId,
-      title: properties.title,
-      purpose: properties.purpose,
-      propertyType: properties.propertyType,
-      cityKey: properties.cityKey,
+      ...cardSelection,
       description: properties.description,
+      demoAddress: properties.demoAddress,
+      availabilityState: properties.availabilityState,
+      featuresJson: properties.featuresJson,
+      agentEntryPk: properties.agentEntryPk,
+      agencyEntryPk: properties.agencyEntryPk,
+      projectEntryPk: properties.projectEntryPk,
+      locationEntryPk: properties.locationEntryPk,
     })
     .from(properties)
-    .where(
-      and(
-        publicPropertyPredicate(),
-        eq(properties.publicId, publicId),
-      ),
-    )
+    .where(and(publicPropertyPredicate(), eq(properties.publicId, publicId)))
     .limit(1);
-  const row = rows[0];
+
+  const row = rows[0] as SelectedDetail | undefined;
   if (!row) return null;
-  const imagesByProperty = await loadImages(database, [row.propertyPk]);
-  return toDetails([row], imagesByProperty)[0] ?? null;
+
+  const linkPks = [
+    row.agentEntryPk,
+    row.agencyEntryPk,
+    row.projectEntryPk,
+    row.locationEntryPk,
+  ].filter((pk): pk is number => pk !== null);
+
+  const [imagesByProperty, links] = await Promise.all([
+    loadImages(database, [row.propertyPk]),
+    loadDirectoryLinks(database, linkPks),
+  ]);
+
+  const card = toCards([row], imagesByProperty)[0]!;
+  return {
+    ...card,
+    description: row.description,
+    demoAddress: row.demoAddress,
+    availabilityState: row.availabilityState,
+    features: parseJsonStringArray(row.featuresJson),
+    agent: row.agentEntryPk ? (links.get(row.agentEntryPk) ?? null) : null,
+    agency: row.agencyEntryPk ? (links.get(row.agencyEntryPk) ?? null) : null,
+    project: row.projectEntryPk ? (links.get(row.projectEntryPk) ?? null) : null,
+    location: row.locationEntryPk ? (links.get(row.locationEntryPk) ?? null) : null,
+  };
+}
+
+export async function getPropertiesByForeignKey(
+  database: LocalDatabase,
+  column: "agentEntryPk" | "agencyEntryPk" | "projectEntryPk" | "locationEntryPk",
+  entryPk: number,
+  limit = 24,
+): Promise<readonly PublicPropertyCard[]> {
+  const rows = await database
+    .select(cardSelection)
+    .from(properties)
+    .where(and(publicPropertyPredicate(), eq(properties[column], entryPk)))
+    .orderBy(asc(properties.publicId))
+    .limit(limit);
+  const imagesByProperty = await loadImages(
+    database,
+    rows.map((r) => r.propertyPk),
+  );
+  return toCards(rows, imagesByProperty);
 }

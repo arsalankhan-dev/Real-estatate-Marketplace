@@ -15,8 +15,16 @@ import {
 const EMPTY_SEARCH: PublicPropertySearch = {
   page: 1,
   city: null,
+  area: null,
   purpose: null,
   propertyType: null,
+  category: null,
+  minPrice: null,
+  maxPrice: null,
+  bedrooms: null,
+  minAreaSqFt: null,
+  maxAreaSqFt: null,
+  sort: "default",
 };
 
 type PropertiesPageProps = Readonly<{
@@ -30,7 +38,7 @@ export async function generateMetadata({
 
   return {
     title: "Properties",
-    description: "Search properties in the local demonstration catalogue.",
+    description: "Search residential, commercial, plot, and rental properties across Pakistan.",
     robots: {
       index: false,
       follow: false,
@@ -41,8 +49,16 @@ export async function generateMetadata({
 function pageHref(search: PublicPropertySearch, page: number): string {
   const query = new URLSearchParams();
   if (search.city) query.set("city", search.city);
+  if (search.area) query.set("area", search.area);
   if (search.purpose) query.set("purpose", search.purpose);
   if (search.propertyType) query.set("propertyType", search.propertyType);
+  if (search.category) query.set("category", search.category);
+  if (search.minPrice !== null) query.set("minPrice", String(search.minPrice));
+  if (search.maxPrice !== null) query.set("maxPrice", String(search.maxPrice));
+  if (search.bedrooms !== null) query.set("bedrooms", String(search.bedrooms));
+  if (search.minAreaSqFt !== null) query.set("minAreaSqFt", String(search.minAreaSqFt));
+  if (search.maxAreaSqFt !== null) query.set("maxAreaSqFt", String(search.maxAreaSqFt));
+  if (search.sort !== "default") query.set("sort", search.sort);
   if (page > 1) query.set("page", String(page));
 
   const queryString = query.toString();
@@ -58,30 +74,20 @@ function PropertySearchForm({
   search: PublicPropertySearch;
   invalidReason: string | null;
 }>) {
-  const unavailableSelections = [
-    search.city && !page.filters.cities.includes(search.city)
-      ? "city"
-      : null,
-    search.purpose && !page.filters.purposes.includes(search.purpose)
-      ? "purpose"
-      : null,
-    search.propertyType &&
-    !page.filters.propertyTypes.includes(search.propertyType)
-      ? "property type"
-      : null,
-  ].filter((selection): selection is string => selection !== null);
-
   return (
     <section
       aria-labelledby="search-heading"
       className="rounded-2xl border border-border bg-surface p-5 sm:p-6 lg:p-7"
     >
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="font-serif text-2xl font-medium tracking-tight text-foreground" id="search-heading">
+        <h2
+          className="font-serif text-2xl font-medium tracking-tight text-foreground"
+          id="search-heading"
+        >
           Refine your search
         </h2>
         <p className="text-sm text-secondary">
-          Use the listing details available
+          Filter by city, area, purpose, category, budget, bedrooms, and size
         </p>
       </div>
       {invalidReason ? (
@@ -92,32 +98,15 @@ function PropertySearchForm({
           Search could not be applied: {invalidReason}
         </p>
       ) : null}
-      {unavailableSelections.length > 0 ? (
-        <p className="mt-3 text-sm text-secondary">
-          One or more selected filters are not currently available. Choose
-          another option or{" "}
-          <Link className="font-semibold text-accent underline" href="/properties">
-            clear your search
-          </Link>
-          .
-        </p>
-      ) : null}
-      <form action="/properties" className="mt-5" method="get">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_0.9fr_auto]">
+      <form action="/properties" className="mt-5 grid gap-4" method="get">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label
-              className="block text-sm font-medium text-foreground"
-              htmlFor="city"
-            >
+            <label className="block text-xs font-semibold text-secondary" htmlFor="city">
               City
             </label>
             <select
-              className="mt-1 min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
-              defaultValue={
-                page.filters.cities.includes(search.city ?? "")
-                  ? (search.city ?? "")
-                  : ""
-              }
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.city ?? ""}
               id="city"
               name="city"
             >
@@ -130,19 +119,30 @@ function PropertySearchForm({
             </select>
           </div>
           <div>
-            <label
-              className="block text-sm font-medium text-foreground"
-              htmlFor="purpose"
+            <label className="block text-xs font-semibold text-secondary" htmlFor="area">
+              Area / Sector
+            </label>
+            <select
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.area ?? ""}
+              id="area"
+              name="area"
             >
+              <option value="">Any area</option>
+              {page.filters.areas.map((area) => (
+                <option key={area} value={area}>
+                  {area}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-secondary" htmlFor="purpose">
               Purpose
             </label>
             <select
-              className="mt-1 min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
-              defaultValue={
-                page.filters.purposes.includes(search.purpose ?? "")
-                  ? (search.purpose ?? "")
-                  : ""
-              }
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.purpose ?? ""}
               id="purpose"
               name="purpose"
             >
@@ -155,23 +155,16 @@ function PropertySearchForm({
             </select>
           </div>
           <div>
-            <label
-              className="block text-sm font-medium text-foreground"
-              htmlFor="propertyType"
-            >
+            <label className="block text-xs font-semibold text-secondary" htmlFor="propertyType">
               Property type
             </label>
             <select
-              className="mt-1 min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-foreground"
-              defaultValue={
-                page.filters.propertyTypes.includes(search.propertyType ?? "")
-                  ? (search.propertyType ?? "")
-                  : ""
-              }
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.propertyType ?? ""}
               id="propertyType"
               name="propertyType"
             >
-              <option value="">Any property type</option>
+              <option value="">Any type</option>
               {page.filters.propertyTypes.map((propertyType) => (
                 <option key={propertyType} value={propertyType}>
                   {propertyType}
@@ -179,20 +172,105 @@ function PropertySearchForm({
               ))}
             </select>
           </div>
-          <div className="flex items-end gap-3">
-            <button
-              className="min-h-12 flex-1 rounded-lg bg-accent px-4 py-2 font-semibold text-accent-contrast transition-opacity hover:opacity-90"
-              type="submit"
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <label className="block text-xs font-semibold text-secondary" htmlFor="category">
+              Category
+            </label>
+            <select
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.category ?? ""}
+              id="category"
+              name="category"
             >
-              Search
-            </button>
-            <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-border px-4 font-medium text-foreground no-underline transition-colors hover:bg-surface-subtle"
-              href="/properties"
-            >
-              Clear
-            </Link>
+              <option value="">All categories</option>
+              {page.filters.categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
           </div>
+          <div>
+            <label className="block text-xs font-semibold text-secondary" htmlFor="bedrooms">
+              Min Bedrooms
+            </label>
+            <select
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.bedrooms !== null ? String(search.bedrooms) : ""}
+              id="bedrooms"
+              name="bedrooms"
+            >
+              <option value="">Any</option>
+              {page.filters.bedrooms.map((b) => (
+                <option key={b} value={String(b)}>
+                  {b}+ Beds
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-secondary" htmlFor="minPrice">
+              Min Price (PKR)
+            </label>
+            <input
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.minPrice !== null ? String(search.minPrice) : ""}
+              id="minPrice"
+              min={0}
+              name="minPrice"
+              placeholder="e.g. 20000000"
+              type="number"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-secondary" htmlFor="maxPrice">
+              Max Price (PKR)
+            </label>
+            <input
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.maxPrice !== null ? String(search.maxPrice) : ""}
+              id="maxPrice"
+              min={0}
+              name="maxPrice"
+              placeholder="e.g. 100000000"
+              type="number"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-secondary" htmlFor="sort">
+              Sort by
+            </label>
+            <select
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              defaultValue={search.sort}
+              id="sort"
+              name="sort"
+            >
+              <option value="default">Featured order</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="area_desc">Area: Largest first</option>
+              <option value="newest">Newest first</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <Link
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-foreground no-underline transition-colors hover:bg-surface-subtle"
+            href="/properties"
+          >
+            Clear filters
+          </Link>
+          <button
+            className="min-h-11 rounded-lg bg-accent px-6 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+            type="submit"
+          >
+            Search properties
+          </button>
         </div>
       </form>
     </section>
@@ -332,7 +410,7 @@ export default function PropertiesPage({ searchParams }: PropertiesPageProps) {
           Find a property
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-secondary">
-          Explore approved homes, land, and spaces by location, purpose, and type.
+          Explore approved homes, apartments, commercial spaces, and plots across Pakistan.
         </p>
         <div className="mt-5">
           <CatalogueNotice />

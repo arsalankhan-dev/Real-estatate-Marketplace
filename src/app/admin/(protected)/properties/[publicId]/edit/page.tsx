@@ -4,7 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import { deletePropertyAction, publishPropertyAction, unpublishPropertyAction, updateAvailabilityAction, updatePropertyAction } from "@/app/admin/property-actions";
-import { removePropertyImageAction, retryMediaCleanupAction, uploadPropertyImageAction } from "@/app/admin/media-actions";
+import {
+  movePropertyImageAction,
+  removePropertyImageAction,
+  retryMediaCleanupAction,
+  setCoverPropertyImageAction,
+  uploadPropertyImageAction,
+} from "@/app/admin/media-actions";
 import { StatePanel } from "@/components/state-panel";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
@@ -43,7 +49,7 @@ const notices: Record<string, string> = {
 
 const errors: Record<string, string> = {
   authorization: "Confirm that the property and its content are authorized before publishing.",
-  "image-rights": "Confirm that the image is synthetic test content.",
+  "image-rights": "Confirm that the uploaded images are rights-cleared or demonstration content.",
   "image-required": "Choose a JPEG, PNG, or WebP image.",
   "image-too-large": "Image files must be no larger than 5 MB.",
   "image-type": "The file content must be a supported JPEG, PNG, or WebP image.",
@@ -116,6 +122,7 @@ export default async function EditPropertyPage({
       publicId: mediaObjects.publicId,
       mimeType: mediaObjects.mimeType,
       byteSize: mediaObjects.byteSize,
+      rightsState: mediaObjects.rightsState,
       cleanupState: mediaObjects.cleanupState,
       altText: propertyImages.altText,
     })
@@ -235,20 +242,48 @@ export default async function EditPropertyPage({
         </ul>
         {imageRows.length > 0 ? (
           <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-            {imageRows.map((image) => (
+            {imageRows.map((image, idx) => (
               <li className="min-w-0 rounded-xl border border-border p-3 sm:p-4" key={image.propertyImagePk}>
                 <div className="relative aspect-video overflow-hidden rounded-lg">
                   <Image
-                    alt={image.altText ?? "Synthetic property image"}
+                    alt={image.altText ?? "Property image"}
                     className="object-cover"
                     fill
                     src={`/admin/media/${encodeURIComponent(image.publicId)}`}
                     unoptimized
                   />
+                  {idx === 0 ? (
+                    <span className="absolute left-2 top-2 rounded bg-accent px-2 py-0.5 text-xs font-semibold text-accent-contrast">
+                      Cover image
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-2 text-sm text-secondary">
-                  Synthetic local test image · {image.mimeType} · {image.byteSize ?? 0} bytes
+                  {image.rightsState === "cleared" ? "Rights-cleared" : "Synthetic"} · {image.mimeType} · {image.byteSize ?? 0} bytes
                 </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {idx > 0 ? (
+                    <form action={setCoverPropertyImageAction.bind(null, publicId, image.propertyImagePk)}>
+                      <button className="min-h-9 rounded-md border border-border px-2.5 text-xs font-semibold hover:border-accent hover:text-accent" type="submit">
+                        Set as cover
+                      </button>
+                    </form>
+                  ) : null}
+                  {idx > 0 ? (
+                    <form action={movePropertyImageAction.bind(null, publicId, image.propertyImagePk, "up")}>
+                      <button className="min-h-9 rounded-md border border-border px-2.5 text-xs font-semibold hover:border-accent hover:text-accent" type="submit">
+                        Move up
+                      </button>
+                    </form>
+                  ) : null}
+                  {idx < imageRows.length - 1 ? (
+                    <form action={movePropertyImageAction.bind(null, publicId, image.propertyImagePk, "down")}>
+                      <button className="min-h-9 rounded-md border border-border px-2.5 text-xs font-semibold hover:border-accent hover:text-accent" type="submit">
+                        Move down
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
                 <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
                   <form action={uploadAction} className="grid min-w-0 content-start gap-2">
                     <input name="replaceImagePk" type="hidden" value={image.propertyImagePk} />
@@ -263,6 +298,10 @@ export default async function EditPropertyPage({
                         required
                         type="file"
                       />
+                    </label>
+                    <label className="flex items-start gap-2 text-xs text-secondary">
+                      <input className="mt-0.5" defaultChecked name="rightsConfirmed" required type="checkbox" />
+                      <span>Confirm rights-cleared image</span>
                     </label>
                     <button className="min-h-11 w-full rounded-lg border border-border px-3 font-semibold transition-colors hover:border-accent hover:text-accent" type="submit">
                       Replace
@@ -282,20 +321,36 @@ export default async function EditPropertyPage({
         )}
         <form action={uploadAction} className="mt-7 grid max-w-xl gap-3 border-t border-border pt-5">
           <label className="grid gap-2 text-sm font-semibold" htmlFor="property-image">
-            Add image
+            Add images (single or multiple)
             <input
               accept="image/jpeg,image/png,image/webp"
               aria-describedby={`image-upload-help${imageError ? " property-image-error" : ""}`}
               aria-invalid={imageError ? true : undefined}
               className="min-h-11 max-w-full text-sm file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-surface-subtle file:px-3 file:font-semibold"
               id="property-image"
+              multiple
               name="image"
               required
               type="file"
             />
           </label>
+          <label className="grid gap-1.5 text-sm font-medium" htmlFor="property-image-alt">
+            Image description (optional)
+            <input
+              className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              id="property-image-alt"
+              maxLength={160}
+              name="altText"
+              placeholder="e.g. Living room interior"
+              type="text"
+            />
+          </label>
+          <label className="flex items-start gap-2 text-sm text-secondary">
+            <input className="mt-1" name="rightsConfirmed" required type="checkbox" />
+            <span>I confirm these images are licensed or authorized for demonstration/public display.</span>
+          </label>
           <button className="min-h-11 w-full rounded-lg border border-border px-4 font-semibold transition-colors hover:border-accent hover:text-accent sm:w-fit" type="submit">
-            Add image
+            Upload images
           </button>
         </form>
       </section>

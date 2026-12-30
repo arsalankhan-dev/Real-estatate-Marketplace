@@ -71,6 +71,13 @@
       "when": 1798274887446,
       "tag": "0009_supreme_fixer",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798511100490,
+      "tag": "0010_silent_guardsmen",
+      "breakpoints": true
     }
   ]
 }

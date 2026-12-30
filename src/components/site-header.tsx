@@ -6,12 +6,12 @@ const navigationLinks = [
   { href: "/agents", label: "Agents" },
   { href: "/agencies", label: "Agencies" },
   { href: "/articles", label: "Articles" },
-  { href: "/cities", label: "Cities" },
+  { href: "/cities", label: "Locations" },
 ] as const;
 
 export function SiteHeader() {
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-border bg-surface">
+    <header className="site-header sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto flex min-h-[4.5rem] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           aria-label="Property marketplace home"
@@ -25,11 +25,11 @@ export function SiteHeader() {
             P
           </span>
           <span className="grid gap-0.5 leading-tight">
-            <span className="text-sm font-bold tracking-[0.035em] sm:text-base">
+            <span className="text-sm font-bold tracking-[0.03em] sm:text-base">
               Property marketplace
             </span>
             <span className="text-[0.68rem] font-medium tracking-wide text-muted">
-              Real estate in Pakistan
+              Real estate in Pakistan · Demo
             </span>
           </span>
         </Link>
@@ -39,7 +39,7 @@ export function SiteHeader() {
         >
           {navigationLinks.map((item) => (
             <Link
-              className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[0.84rem] font-medium text-secondary no-underline transition-colors hover:text-accent xl:px-3"
+              className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[0.86rem] font-medium text-secondary no-underline transition-colors hover:text-accent xl:px-3"
               href={item.href}
               key={item.href}
             >
@@ -47,12 +47,20 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <Link
-          className="hidden min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-contrast no-underline transition-colors hover:text-accent-contrast hover:opacity-90 lg:inline-flex"
-          href="/properties"
-        >
-          Browse properties
-        </Link>
+        <div className="hidden items-center gap-2 lg:flex">
+          <Link
+            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-3.5 text-sm font-medium text-foreground no-underline transition-colors hover:border-accent hover:text-accent"
+            href="/properties"
+          >
+            Search
+          </Link>
+          <Link
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-contrast no-underline transition-opacity hover:opacity-90"
+            href="/agents"
+          >
+            Find an agent
+          </Link>
+        </div>
         <details className="relative ml-auto lg:hidden">
           <summary
             aria-label="Main navigation menu"
@@ -86,7 +94,7 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-3 font-semibold text-accent-contrast no-underline hover:text-accent-contrast"
+              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-3 font-semibold text-accent-contrast no-underline"
               href="/properties"
             >
               Browse properties

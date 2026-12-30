@@ -25,8 +25,37 @@ export const properties = sqliteTable(
     // Neutral candidate facts: no taxonomy, unit, scale, or requiredness is invented.
     purpose: text("purpose"),
     propertyType: text("property_type"),
+    category: text("category"),
     cityKey: text("city_key"),
+    areaKey: text("area_key"),
+    demoAddress: text("demo_address"),
+    pricePkr: integer("price_pkr"),
+    areaSize: text("area_size"),
+    areaUnit: text("area_unit"),
+    areaSqFt: integer("area_sq_ft"),
+    bedrooms: integer("bedrooms"),
+    bathrooms: integer("bathrooms"),
+    featuresJson: text("features_json"),
+    isDemo: integer("is_demo").notNull().default(1),
     description: text("description"),
+
+    // Relational links to agents, agencies, projects, and locations
+    agentEntryPk: integer("agent_entry_pk").references(
+      () => localContentEntries.entryPk,
+      { onDelete: "set null" },
+    ),
+    agencyEntryPk: integer("agency_entry_pk").references(
+      () => localContentEntries.entryPk,
+      { onDelete: "set null" },
+    ),
+    projectEntryPk: integer("project_entry_pk").references(
+      () => localContentEntries.entryPk,
+      { onDelete: "set null" },
+    ),
+    locationEntryPk: integer("location_entry_pk").references(
+      () => localContentEntries.entryPk,
+      { onDelete: "set null" },
+    ),
 
     // Unresolved semantics remain nullable or separately represented.
     availabilityState: text("availability_state"),
@@ -43,6 +72,16 @@ export const properties = sqliteTable(
   (table) => [
     uniqueIndex("properties_public_id_uq").on(table.publicId),
     index("properties_deleted_at_idx").on(table.deletedAt),
+    index("properties_city_purpose_type_idx").on(
+      table.cityKey,
+      table.purpose,
+      table.propertyType,
+    ),
+    index("properties_price_pkr_idx").on(table.pricePkr),
+    index("properties_agent_entry_idx").on(table.agentEntryPk),
+    index("properties_agency_entry_idx").on(table.agencyEntryPk),
+    index("properties_project_entry_idx").on(table.projectEntryPk),
+    index("properties_location_entry_idx").on(table.locationEntryPk),
     check("properties_public_id_check", sql`length(trim("public_id")) > 0`),
     check("properties_title_check", sql`"title" IS NULL OR length(trim("title")) > 0`),
     check("properties_public_authorized_check", sql`"public_authorized" IN (0, 1)`),
@@ -361,6 +400,7 @@ export const localContentEntries = sqliteTable(
     title: text("title").notNull(),
     summary: text("summary").notNull(),
     body: text("body").notNull(),
+    metadataJson: text("metadata_json"),
     syntheticData: integer("synthetic_data").notNull().default(1),
     provenance: text("provenance", {
       enum: LOCAL_CONTENT_PROVENANCE_STATES,
